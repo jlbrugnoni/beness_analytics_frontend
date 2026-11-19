@@ -1,3 +1,4 @@
+import { crmAccessTranslations } from "./crmAccess";
 import { financeTranslations } from "./finance";
 
 export const DEFAULT_LANGUAGE = "en";
@@ -11,6 +12,7 @@ export const languages = [
 
 export const translations = {
     en: {
+        ...crmAccessTranslations.en,
         "roomIdentity.title": "Room names and aliases",
         "roomIdentity.help": "For a renamed room, link the new report name to the existing room. Names are remembered only within that studio.",
         "roomIdentity.error": "Could not update room identity.",
@@ -762,6 +764,7 @@ export const translations = {
         "weekdaysShort.sunday": "Sun",
     },
     es: {
+        ...crmAccessTranslations.es,
         "roomIdentity.title": "Nombres y alias de salas",
         "roomIdentity.help": "Si una sala cambió de nombre, vincula el nombre del informe a la sala existente. Los alias solo se aplican a ese estudio.",
         "roomIdentity.error": "No se pudo actualizar la identidad de la sala.",

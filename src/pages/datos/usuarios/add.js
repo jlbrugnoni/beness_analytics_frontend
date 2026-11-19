@@ -9,11 +9,12 @@ import { languages } from "@/i18n/translations";
 import useI18n from "@/hooks/useI18n";
 import AccessSummary from "@/components/AccessSummary";
 import { fetchApiRows } from "@/utils/fetchApiRows";
-import { capabilityFormFields, emptyFinanceCapabilities, financeCapabilityValues } from "@/constants/accessCapabilities";
+import { capabilityFormFields, emptyFinanceCapabilities, financeCapabilityValues, emptyFeatureCapabilities, featureCapabilityValues, previewUserAccess } from "@/constants/accessCapabilities";
 
 
 const emptyAccessData = {
     ...emptyFinanceCapabilities,
+    ...emptyFeatureCapabilities,
     language: "en",
     groups: [],
     allowed_sites: [],
@@ -69,6 +70,7 @@ const UserCreatePage = () => {
 
     const buildAccessProfile = (formData) => ({
             ...financeCapabilityValues(formData),
+            ...featureCapabilityValues(formData),
             language: formData.language || "en",
             allowed_sites: formData.allowed_sites || [],
             allowed_studios: formData.allowed_studios || [],
@@ -140,10 +142,13 @@ const UserCreatePage = () => {
                     password2: "",
                     ...emptyAccessData,
                 }}
+                renderFooter={(data) => <AccessSummary preview access={previewUserAccess(data,
+                    availableGroups.filter(g => (data.groups || []).includes(g.id)),
+                    {superuser: false})} />}
                 onSubmit={handleSubmit}
                 onCancel={() => router.push("/datos/usuarios")}
             />
-            <AccessSummary />
+
         </MainPage>
     );
 };

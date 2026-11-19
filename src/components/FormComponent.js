@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Button, TextField, CircularProgress, Alert, IconButton, FormControlLabel, Switch } from "@mui/material";
+import { Button, TextField, CircularProgress, Alert, IconButton, FormControlLabel, Switch, Typography } from "@mui/material";
 import UploadIcon from "@mui/icons-material/Upload";
 import DeleteIcon from "@mui/icons-material/Delete";
 import styles from "@/styles/formPage.module.css";
@@ -16,6 +16,7 @@ const FormComponent = ({
     fetchData,
     onSubmit,
     onCancel,
+    renderFooter,
     showMediaUpload = false
 }) => {
     const token = useFetchToken();
@@ -134,7 +135,9 @@ const FormComponent = ({
                     <div className={styles.boxContainer}>
                         <div className={styles.formContainer}>
                             {fields.map((field) => (
-                                field.type === "multiselect" ? (
+                                field.type === "heading" ? (
+                                    <Typography key={field.name} variant="h6" sx={{ mt: 3, mb: 1 }}>{field.label}</Typography>
+                                ) : field.type === "multiselect" ? (
                                     <Autocomplete
                                         key={field.name}
                                         multiple
@@ -204,6 +207,8 @@ const FormComponent = ({
                                     />
                                 )
                             ))}
+
+                            {renderFooter?.(formData)}
 
                             {/* ✅ Conditional File Upload Section */}
                             {showMediaUpload && (

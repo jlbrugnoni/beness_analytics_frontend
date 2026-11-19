@@ -2,10 +2,12 @@ import { useCallback, useEffect, useState } from "react";
 import axios from "axios";
 import Head from "next/head";
 import { Alert, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Paper, Stack, Switch, TextField } from "@mui/material";
+import AccessSummary from "@/components/AccessSummary";
+import { Typography } from "@mui/material";
 import MainPage from "@/pages/mainPage";
 import useI18n from "@/hooks/useI18n";
 import { storeAccess } from "@/hooks/useAccess";
-import { capabilityNames } from "@/constants/accessCapabilities";
+import { capabilityNames, operationalCapabilityNames, capabilityCategories, evaluateCapabilities } from "@/constants/accessCapabilities";
 
 export default function GroupPermissions() {
     const { t } = useI18n();
@@ -42,8 +44,8 @@ export default function GroupPermissions() {
                 const response = await axios.get(`${base}/api/data/group-access-profiles/${group.access_profile_id}/`, headers());
                 setProfile(response.data); data = response.data;
             }
-            setValues(Object.fromEntries(capabilityNames.map((name, index) => [name,
-                group.name === "Admin" && index < 6 ? true : Boolean(data[name])])));
+            setValues(Object.fromEntries(capabilityNames.map((name) => [name,
+                group.name === "Admin" && operationalCapabilityNames.includes(name) ? true : Boolean(data[name])])));
         } catch { setFeedback({ severity: "error", text: t("access.error") }); setStale(true); }
         finally { setBusy(false); }
     };
@@ -100,11 +102,15 @@ export default function GroupPermissions() {
             {busy && <CircularProgress size={24} />}
             {selected && !busy && <Paper sx={{ p: 2 }}>
                 {group?.name === "Admin" && <Alert severity="info">{t("access.adminHelp")}</Alert>}
-                <Stack>{capabilityNames.map((name, index) => <FormControlLabel key={name}
+                <Stack>{Object.entries(capabilityCategories).map(([category, names]) => <Stack key={category}>
+                    <Typography variant="h6" sx={{ mt: 2 }}>{t(`access.category.${category}`)}</Typography>
+                    {names.map((name) => <FormControlLabel key={name}
                     label={t(`access.${name}`)} control={<Switch checked={Boolean(values[name])}
-                        disabled={stale || (group?.name === "Admin" && index < 6)}
-                        onChange={(_, checked) => setValues((old) => ({ ...old, [name]: checked }))} />} />)}
+                        disabled={stale || (group?.name === "Admin" && operationalCapabilityNames.includes(name))}
+                        onChange={(_, checked) => setValues((old) => ({ ...old, [name]: checked }))} />} />)}</Stack>)}
                 </Stack>
+                <Alert severity="info">{t("access.groupPreviewHelp")}</Alert>
+                <AccessSummary preview access={evaluateCapabilities(values)} />
             </Paper>}
             <Stack direction="row" spacing={2}>
                 <Button variant="contained" disabled={!selected || busy || stale} onClick={save}>{t("access.save")}</Button>

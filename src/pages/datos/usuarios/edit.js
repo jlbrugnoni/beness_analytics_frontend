@@ -12,11 +12,12 @@ import { Alert } from "@mui/material";
 import { storeAccess } from "@/hooks/useAccess";
 import AccessSummary from "@/components/AccessSummary";
 import { fetchApiRows } from "@/utils/fetchApiRows";
-import { capabilityFormFields, emptyFinanceCapabilities, financeCapabilityValues } from "@/constants/accessCapabilities";
+import { capabilityFormFields, emptyFinanceCapabilities, financeCapabilityValues, emptyFeatureCapabilities, featureCapabilityValues, previewUserAccess } from "@/constants/accessCapabilities";
 
 
 const emptyAccessData = {
     ...emptyFinanceCapabilities,
+    ...emptyFeatureCapabilities,
     language: "en",
     allowed_sites: [],
     allowed_studios: [],
@@ -80,6 +81,7 @@ const EditUserPage = () => {
 
         return {
             ...financeCapabilityValues(profile),
+            ...featureCapabilityValues(profile),
             first_name: userResponse.data.first_name || "",
             last_name: userResponse.data.last_name || "",
             username: userResponse.data.username || "",
@@ -114,6 +116,7 @@ const EditUserPage = () => {
 
     const buildAccessProfile = (formData) => ({
             ...financeCapabilityValues(formData),
+            ...featureCapabilityValues(formData),
             ...(profileRevision ? { expected_revision: profileRevision } : {}),
             user: Number(id),
             language: formData.language || "en",
@@ -204,10 +207,13 @@ const EditUserPage = () => {
                     ...emptyAccessData,
                 }}
                 fetchData={fetchUserData}
+                renderFooter={(data) => <AccessSummary preview access={previewUserAccess(data,
+                    availableGroups.filter(g => (data.groups || []).includes(g.id)),
+                    {superuser: isSuperuser, active: effectiveAccess?.active !== false})} />}
                 onSubmit={handleSubmit}
                 onCancel={() => router.push("/datos/usuarios")}
             />
-            <AccessSummary access={effectiveAccess} />
+
         </MainPage>
     );
 };
