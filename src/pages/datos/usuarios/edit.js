@@ -10,6 +10,7 @@ import { languages } from "@/i18n/translations";
 import useI18n from "@/hooks/useI18n";
 import { Alert } from "@mui/material";
 import { storeAccess } from "@/hooks/useAccess";
+import LocationScopeSummary from "@/components/LocationScopeSummary";
 import AccessSummary from "@/components/AccessSummary";
 import { fetchApiRows } from "@/utils/fetchApiRows";
 import { capabilityFormFields, emptyFinanceCapabilities, financeCapabilityValues, emptyFeatureCapabilities, featureCapabilityValues, previewUserAccess } from "@/constants/accessCapabilities";
@@ -186,8 +187,8 @@ const EditUserPage = () => {
                     { label: "Nombre de Usuario", name: "username" },
                     { label: "Language", name: "language", type: "select", options: languages },
                     { label: "Groups", name: "groups", type: "multiselect", options: groupOptions },
-                    { label: "Allowed Sites", name: "allowed_sites", type: "multiselect", options: siteOptions },
-                    { label: "Allowed Studios", name: "allowed_studios", type: "multiselect", options: studioOptions },
+                    { label: t("access.entireSites"), name: "allowed_sites", type: "multiselect", options: siteOptions },
+                    { label: t("access.additionalStudios"), name: "allowed_studios", type: "multiselect", options: studioOptions },
                     ...capabilityFormFields(t),
                     ...(canChangePassword
                         ? [
@@ -207,9 +208,11 @@ const EditUserPage = () => {
                     ...emptyAccessData,
                 }}
                 fetchData={fetchUserData}
-                renderFooter={(data) => <AccessSummary preview access={previewUserAccess(data,
+                renderFooter={(data) => <>
+                    <LocationScopeSummary data={data} studios={studios} globalAccess={isSuperuser || availableGroups.some(g => g.name === "Admin" && (data.groups || []).includes(g.id))} />
+                    <AccessSummary preview access={previewUserAccess(data,
                     availableGroups.filter(g => (data.groups || []).includes(g.id)),
-                    {superuser: isSuperuser, active: effectiveAccess?.active !== false})} />}
+                    {superuser: isSuperuser, active: effectiveAccess?.active !== false})} /></>}
                 onSubmit={handleSubmit}
                 onCancel={() => router.push("/datos/usuarios")}
             />

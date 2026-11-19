@@ -7,6 +7,7 @@ import Head from "next/head";
 import { useEffect, useMemo, useState } from "react";
 import { languages } from "@/i18n/translations";
 import useI18n from "@/hooks/useI18n";
+import LocationScopeSummary from "@/components/LocationScopeSummary";
 import AccessSummary from "@/components/AccessSummary";
 import { fetchApiRows } from "@/utils/fetchApiRows";
 import { capabilityFormFields, emptyFinanceCapabilities, financeCapabilityValues, emptyFeatureCapabilities, featureCapabilityValues, previewUserAccess } from "@/constants/accessCapabilities";
@@ -127,8 +128,8 @@ const UserCreatePage = () => {
                     { label: "Correo Electronico", name: "email", type: "email" },
                     { label: "Language", name: "language", type: "select", options: languages },
                     { label: "Groups", name: "groups", type: "multiselect", options: groupOptions },
-                    { label: "Allowed Sites", name: "allowed_sites", type: "multiselect", options: siteOptions },
-                    { label: "Allowed Studios", name: "allowed_studios", type: "multiselect", options: studioOptions },
+                    { label: t("access.entireSites"), name: "allowed_sites", type: "multiselect", options: siteOptions },
+                    { label: t("access.additionalStudios"), name: "allowed_studios", type: "multiselect", options: studioOptions },
                     ...capabilityFormFields(t),
                     { label: "Contraseña", name: "password", type: "password" },
                     { label: "Repetir Contraseña", name: "password2", type: "password" },
@@ -142,9 +143,11 @@ const UserCreatePage = () => {
                     password2: "",
                     ...emptyAccessData,
                 }}
-                renderFooter={(data) => <AccessSummary preview access={previewUserAccess(data,
+                renderFooter={(data) => <>
+                    <LocationScopeSummary data={data} studios={studios} globalAccess={availableGroups.some(g => g.name === "Admin" && (data.groups || []).includes(g.id))} />
+                    <AccessSummary preview access={previewUserAccess(data,
                     availableGroups.filter(g => (data.groups || []).includes(g.id)),
-                    {superuser: false})} />}
+                    {superuser: false})} /></>}
                 onSubmit={handleSubmit}
                 onCancel={() => router.push("/datos/usuarios")}
             />

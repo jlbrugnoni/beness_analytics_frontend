@@ -12,6 +12,14 @@ export const languages = [
 
 export const translations = {
     en: {
+        "access.entireSites": "Entire sites (all current and future studios)",
+        "access.additionalStudios": "Individually selected studios",
+        "access.scopePreview": "Studio scope preview",
+        "access.effectiveStudios": "Authorized studios",
+        "access.noStudios": "No studios authorized",
+        "access.locationHelp": "Entire sites and individually selected studios are combined. A site shown as a parent in navigation grants no additional access. Site-wide or unattributed records require an explicit entire-site grant.",
+        "access.globalScopeHelp": "This account has legacy global Admin or technical superuser scope. Location selections do not narrow that existing global scope.",
+
         ...crmAccessTranslations.en,
         "roomIdentity.title": "Room names and aliases",
         "roomIdentity.help": "For a renamed room, link the new report name to the existing room. Names are remembered only within that studio.",
@@ -764,6 +772,14 @@ export const translations = {
         "weekdaysShort.sunday": "Sun",
     },
     es: {
+        "access.entireSites": "Sitios completos (todos los estudios actuales y futuros)",
+        "access.additionalStudios": "Estudios seleccionados individualmente",
+        "access.scopePreview": "Vista previa del alcance por estudio",
+        "access.effectiveStudios": "Estudios autorizados",
+        "access.noStudios": "Sin estudios autorizados",
+        "access.locationHelp": "Se combinan los sitios completos y los estudios seleccionados. Un sitio mostrado como contenedor en la navegación no concede acceso adicional. Los registros de todo el sitio o sin estudio requieren permiso explícito de sitio completo.",
+        "access.globalScopeHelp": "Esta cuenta tiene acceso global de Admin anterior o superusuario técnico. La selección de ubicaciones no limita ese acceso global existente.",
+
         ...crmAccessTranslations.es,
         "roomIdentity.title": "Nombres y alias de salas",
         "roomIdentity.help": "Si una sala cambió de nombre, vincula el nombre del informe a la sala existente. Los alias solo se aplican a ese estudio.",
