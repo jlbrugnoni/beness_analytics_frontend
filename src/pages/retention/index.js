@@ -1,3 +1,4 @@
+import useScopedLocationFilters from "@/hooks/useScopedLocationFilters";
 import Head from "next/head";
 import { useRouter } from "next/router";
 import { useEffect, useMemo, useState } from "react";
@@ -398,7 +399,7 @@ export default function RetentionFollowUp() {
         try {
             const response = await axios.get(
                 `${backendUrl}/api/data/analytics/retention-followup/${row.id}/activity/`,
-                authHeaders,
+                {...authHeaders, params: {site: filters.site || undefined, studio: filters.studio || undefined}},
             );
             setActivityDetails(response.data);
         } catch (err) {
@@ -421,7 +422,7 @@ export default function RetentionFollowUp() {
                 : `retention-followup/${row.id}/purchase-history`;
             const response = await axios.get(
                 `${backendUrl}/api/data/analytics/${historyPath}/`,
-                authHeaders,
+                {...authHeaders, params: {site: filters.site || undefined, studio: filters.studio || undefined}},
             );
             setHistoryDetails(response.data);
         } catch (err) {
@@ -432,6 +433,8 @@ export default function RetentionFollowUp() {
             setHistoryLoading(false);
         }
     };
+
+    useScopedLocationFilters({filters, setFilters});
 
     useEffect(() => {
         fetchLookups().catch(() => {});

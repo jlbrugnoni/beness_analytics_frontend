@@ -201,7 +201,7 @@ const historyDetail = (row, t) => {
 };
 
 
-function ClientHistory({ clientId, token, backendUrl, authHeaders, t }) {
+function ClientHistory({ clientId, token, backendUrl, authHeaders, t, scope }) {
     const [historyType, setHistoryType] = useState("attendance");
     const [rows, setRows] = useState([]);
     const [count, setCount] = useState(0);
@@ -218,6 +218,8 @@ function ClientHistory({ clientId, token, backendUrl, authHeaders, t }) {
             type: historyType,
             page: String(page + 1),
             page_size: String(rowsPerPage),
+            site: scope?.site || "",
+            studio: scope?.studio || "",
         });
         try {
             const response = await axios.get(
@@ -231,7 +233,7 @@ function ClientHistory({ clientId, token, backendUrl, authHeaders, t }) {
         } finally {
             setLoading(false);
         }
-    }, [token, clientId, historyType, page, rowsPerPage, backendUrl, authHeaders, t]);
+    }, [token, clientId, historyType, page, rowsPerPage, backendUrl, authHeaders, t, scope?.site, scope?.studio]);
 
     useEffect(() => {
         fetchHistory();
@@ -367,10 +369,12 @@ export default function ClientProfile() {
         const next = {
             period: firstQueryValue(router.query.period) || "lifetime",
             month: firstQueryValue(router.query.month) || previousMonthValue(),
+            site: firstQueryValue(router.query.site) || "",
+            studio: firstQueryValue(router.query.studio) || "",
         };
         setFilters(next);
         setAppliedFilters(next);
-    }, [router.isReady, router.query.month, router.query.period]);
+    }, [router.isReady, router.query.month, router.query.period, router.query.site, router.query.studio]);
 
     const authHeaders = useMemo(() => ({
         headers: { Authorization: `Token ${token}` },
@@ -383,6 +387,8 @@ export default function ClientProfile() {
         const params = new URLSearchParams({
             period: appliedFilters.period,
             month: appliedFilters.month,
+            site: appliedFilters.site || "",
+            studio: appliedFilters.studio || "",
         });
         try {
             const response = await axios.get(
@@ -409,6 +415,8 @@ export default function ClientProfile() {
                 id: router.query.id,
                 period: next.period,
                 month: next.month,
+                ...(next.site ? {site: next.site} : {}),
+                ...(next.studio ? {studio: next.studio} : {}),
                 ...(router.query.return_to
                     ? { return_to: firstQueryValue(router.query.return_to) }
                     : {}),
@@ -624,6 +632,7 @@ export default function ClientProfile() {
                         />
                     )}
                     <ClientHistory
+                        scope={appliedFilters}
                         clientId={router.query.id}
                         token={token}
                         backendUrl={backendUrl}

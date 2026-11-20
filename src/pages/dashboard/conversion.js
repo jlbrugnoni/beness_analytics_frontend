@@ -1,3 +1,4 @@
+import useScopedLocationFilters from "@/hooks/useScopedLocationFilters";
 import Head from "next/head";
 import { useRouter } from "next/router";
 import { useEffect, useMemo, useState } from "react";
@@ -299,6 +300,8 @@ export default function ConversionPage() {
             }
         }
     };
+
+    useScopedLocationFilters({filters, setFilters, onNormalize: () => setPeriodNavigationVersion(v => v + 1)});
 
     useEffect(() => {
         fetchLookups().catch(() => {});

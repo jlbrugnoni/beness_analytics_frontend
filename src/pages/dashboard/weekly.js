@@ -1,3 +1,4 @@
+import useScopedLocationFilters from "@/hooks/useScopedLocationFilters";
 import Head from "next/head";
 import { useRouter } from "next/router";
 import { useEffect, useMemo, useState } from "react";
@@ -240,6 +241,8 @@ export default function WeeklySummaryPage() {
     );
 
     // ─── Guards ───────────────────────────────────────────────────────────────
+
+    useScopedLocationFilters({filters, setFilters, onNormalize: () => setPeriodNavigationVersion(v => v + 1)});
 
     useEffect(() => {
         if (!canViewMoney && weeklyAttendanceTrendView === "revenue") {
@@ -566,7 +569,7 @@ export default function WeeklySummaryPage() {
 
                     {/* ── Weekly Summary content ──────────────────────────────── */}
                     <div style={{ display: "grid", gap: "16px", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))" }}>
-                        <InsightCard
+                        {access.capabilities?.can_view_attendance_dashboard && <InsightCard
                             title={t("dashboard.cards.attendanceHealth")}
                             value={formatNumber(totals.attended_visits)}
                             delta={comparisonDelta(totals.attended_visits, comparisonTotals.attended_visits, { periodLabel, previousLabel: `vs ${t("common.previousPeriod")}` })}
@@ -581,8 +584,8 @@ export default function WeeklySummaryPage() {
                                     {t("common.trend")}
                                 </Button>
                             )}
-                        />
-                        <InsightCard
+                        />}
+                        {access.capabilities?.can_view_occupancy_dashboard && <InsightCard
                             title={t("dashboard.cards.occupancyHealth")}
                             value={formatPercent(occupation?.occupation_rate)}
                             delta={comparisonDelta(occupation?.occupation_rate, comparisonOccupation?.occupation_rate, {
@@ -602,7 +605,7 @@ export default function WeeklySummaryPage() {
                                     {t("common.trend")}
                                 </Button>
                             )}
-                        />
+                        />}
                         <InsightCard
                             title={t("dashboard.cards.studioActivity")}
                             value={formatNumber(totals.active_clients)}

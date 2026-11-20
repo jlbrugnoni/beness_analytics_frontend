@@ -1,3 +1,4 @@
+import useScopedLocationFilters from "@/hooks/useScopedLocationFilters";
 import Head from "next/head";
 import { useRouter } from "next/router";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -5,6 +6,7 @@ import axios from "axios";
 
 import MainPage from "@/pages/mainPage";
 import useFetchToken from "@/components/useFetchUserId";
+import useAccess from "@/hooks/useAccess";
 import useI18n from "@/hooks/useI18n";
 import styles from "@/styles/tablePage.module.css";
 
@@ -184,6 +186,7 @@ const downloadTextFile = (fileName, text, mimeType) => {
 export default function ClientsDirectory() {
     const router = useRouter();
     const token = useFetchToken();
+    const access = useAccess();
     const { t } = useI18n();
     const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
     const initialState = useMemo(() => defaultDirectoryState(), []);
@@ -201,6 +204,8 @@ export default function ClientsDirectory() {
     const [error, setError] = useState("");
     const [hydrated, setHydrated] = useState(false);
     const [metricsFiltersOpen, setMetricsFiltersOpen] = useState(false);
+
+    useScopedLocationFilters({filters, setFilters, appliedFilters, setAppliedFilters});
 
     useEffect(() => {
         if (!router.isReady) return;
@@ -299,10 +304,12 @@ export default function ClientsDirectory() {
         );
     };
 
-    const openClient = (clientId) => router.push({
+    const openClient = (clientId) => access.capabilities?.can_view_client_profiles && router.push({
         pathname: "/clients/[id]",
         query: {
             id: clientId,
+            site: appliedFilters.site || "",
+            studio: appliedFilters.studio || "",
             period: appliedFilters.metric_period,
             month: appliedFilters.month,
             return_to: router.asPath,
@@ -314,57 +321,10 @@ export default function ClientsDirectory() {
         setExporting(true);
         setError("");
         try {
-            const pageSize = 100;
-            let nextPage = 0;
-            let pages = 1;
-            let exportRows = [];
-            while (nextPage < pages) {
-                const params = clientDirectoryParams(appliedFilters, ordering, nextPage, pageSize);
-                const response = await axios.get(
-                    `${backendUrl}/api/data/analytics/clients/?${params.toString()}`,
-                    authHeaders,
-                );
-                exportRows = exportRows.concat(response.data.results || []);
-                pages = response.data.pages || 0;
-                nextPage += 1;
-                if (!pages) break;
-            }
-
-            const columns = [
-                [t("common.client"), (row) => row.client],
-                ["Mindbody ID", (row) => row.mindbody_id],
-                ["Email", (row) => row.email],
-                ["Phone", (row) => row.phone],
-                [t("common.site"), (row) => row.site],
-                [t("common.status"), (row) => statusLabel(row.membership_status, t)],
-                [t("clients.health.title"), (row) => healthLabelsText(row.health_labels, t)],
-                [t("clients.primaryStudio"), (row) => row.primary_studio],
-                [t("clients.lastVisit"), (row) => row.last_visit_date],
-                [t("clients.daysSinceLastVisit"), (row) => row.days_since_last_visit],
-                [t("clients.visits"), (row) => row.attended_visits],
-                [t("clients.activeWeeks"), (row) => row.active_weeks],
-                [t("clients.regularity8Weeks"), (row) => row.regularity_8_weeks],
-                [t("clients.avgVisitsActiveWeek8"), (row) => row.average_visits_per_active_week_8],
-                [t("clients.currentStreak"), (row) => row.current_attendance_streak],
-                [t("clients.inactiveWeeks"), (row) => row.consecutive_inactive_weeks],
-                [t("clients.totalMembershipMonths"), (row) => row.total_membership_months],
-                [t("clients.currentMembershipStreak"), (row) => row.current_membership_streak_months],
-                [t("clients.trackedPurchases"), (row) => row.tracked_purchase_count],
-                [t("clients.clientSince"), (row) => row.client_since],
-                [t("clients.totalBookings"), (row) => row.total_bookings],
-                [t("clients.attendanceRate"), (row) => row.attendance_rate],
-                [t("clients.noShowRate"), (row) => row.no_show_rate],
-                [t("clients.lateCancelRate"), (row) => row.late_cancel_rate],
-                [t("clients.totalSpending"), (row) => row.total_spending],
-            ];
-            const csvLines = [
-                columns.map(([header]) => csvValue(header)).join(","),
-                ...exportRows.map((row) => (
-                    columns.map(([, getter]) => csvValue(getter(row))).join(",")
-                )),
-            ];
-            const fileName = `clients-${appliedFilters.month}-${new Date().toISOString().slice(0, 10)}.csv`;
-            downloadTextFile(fileName, csvLines.join("\n"), "text/csv;charset=utf-8");
+            const params = clientDirectoryParams(appliedFilters, ordering, 0, 100);
+            const response = await axios.get(`${backendUrl}/api/data/analytics/clients/export/?${params.toString()}`,
+                {...authHeaders, responseType: "text"});
+            downloadTextFile(`clients-${appliedFilters.month}.csv`, response.data, "text/csv;charset=utf-8");
         } catch (err) {
             setError(err.response?.data?.detail || t("clients.exportError"));
         } finally {
@@ -456,14 +416,14 @@ export default function ClientsDirectory() {
                             <Button variant="contained" onClick={() => applyFilters()} disabled={loading}>
                                 {loading ? t("common.loading") : t("common.apply")}
                             </Button>
-                            <Button
+                            {access.capabilities?.can_export_client_data && <Button
                                 variant="outlined"
                                 onClick={exportCsv}
                                 disabled={loading || exporting || count === 0}
                                 style={{ marginLeft: "10px" }}
                             >
                                 {exporting ? t("clients.exportingCsv") : t("clients.downloadCsv")}
-                            </Button>
+                            </Button>}
                         </div>
                         {streakAsOfWeek && (
                             <div style={{ color: "#666", fontSize: "13px" }}>
@@ -570,8 +530,8 @@ export default function ClientsDirectory() {
                                         <TableRow
                                             key={row.client_id}
                                             hover
-                                            tabIndex={0}
-                                            style={{ cursor: "pointer" }}
+                                            tabIndex={access.capabilities?.can_view_client_profiles ? 0 : -1}
+                                            style={{ cursor: access.capabilities?.can_view_client_profiles ? "pointer" : "default" }}
                                             onClick={() => openClient(row.client_id)}
                                             onKeyDown={(event) => {
                                                 if (event.key === "Enter") event.currentTarget.click();

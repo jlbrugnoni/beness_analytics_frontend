@@ -1,3 +1,4 @@
+import useScopedLocationFilters from "@/hooks/useScopedLocationFilters";
 import Head from "next/head";
 import Link from "next/link";
 import { useRouter } from "next/router";
@@ -176,6 +177,8 @@ export default function MonthlySummaryPage() {
     }));
 
     // ─── Guard: hide revenue dialog when access removed ───────────────────────
+
+    useScopedLocationFilters({filters, setFilters, onNormalize: () => setPeriodNavigationVersion(v => v + 1)});
 
     useEffect(() => {
         if (!canViewMoney && expandedInsight === "revenue_health") {
@@ -474,7 +477,7 @@ export default function MonthlySummaryPage() {
                                 )}
                             />
                         )}
-                        <InsightCard
+                        {access.capabilities?.can_view_retention_dashboard && <InsightCard
                             title={t("dashboard.cards.retentionHealth")}
                             value={formatPercent(retention?.renewal_rate)}
                             delta={comparisonDelta(retention?.renewal_rate, comparisonRetention?.renewal_rate, {
@@ -495,13 +498,13 @@ export default function MonthlySummaryPage() {
                                     <Button variant="outlined" size="small" onClick={() => setExpandedInsight("retention_health")}>
                                         {t("common.trend")}
                                     </Button>
-                                    <Link href="/retention">
+                                    {access.capabilities?.can_view_client_profiles && <Link href="/retention">
                                         <Button variant="outlined" size="small">{t("dashboard.actions.openFollowUp")}</Button>
-                                    </Link>
+                                    </Link>}
                                 </Stack>
                             )}
-                        />
-                        <InsightCard
+                        />}
+                        {access.capabilities?.can_view_retention_dashboard && <InsightCard
                             title={t("dashboard.cards.followUpFocus")}
                             value={formatNumber(retention?.not_renewed_members ?? retention?.not_renewed_services)}
                             delta={comparisonDelta(
@@ -515,7 +518,7 @@ export default function MonthlySummaryPage() {
                                 { label: t("dashboard.kpi.attendingUnpaid"), value: formatNumber(retention?.not_renewed_attending_unpaid) },
                                 { label: t("dashboard.kpi.attendingPaid"), value: formatNumber(retention?.not_renewed_attending_paid) },
                             ]}
-                        />
+                        />}
                     </div>
                 </div>
             </div>

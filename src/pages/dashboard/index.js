@@ -12,6 +12,7 @@ import LeaderboardIcon from "@mui/icons-material/Leaderboard";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 
 import MainPage from "@/pages/mainPage";
+import {canOpenAnalyticsRoute} from "@/constants/analyticsRoutes.mjs";
 import useAccess from "@/hooks/useAccess";
 import useI18n from "@/hooks/useI18n";
 import styles from "@/styles/tablePage.module.css";
@@ -177,7 +178,9 @@ export default function DashboardIndexPage() {
     const { t } = useI18n();
     const canViewMoney = Boolean(access.capabilities?.can_view_money);
 
-    const visibleMonthly = MONTHLY_SECTIONS.filter((card) => !card.requiresMoney || canViewMoney);
+    const visibleMonthly = MONTHLY_SECTIONS.filter(card => canOpenAnalyticsRoute(card.href, access.capabilities) && (!card.requiresMoney || canViewMoney));
+    const visibleWeekly = WEEKLY_SECTIONS.filter(card => canOpenAnalyticsRoute(card.href, access.capabilities));
+    const visibleShared = SHARED_SECTIONS.filter(card => canOpenAnalyticsRoute(card.href, access.capabilities));
 
     return (
         <MainPage>
@@ -198,7 +201,7 @@ export default function DashboardIndexPage() {
                     </div>
 
                     {/* Monthly Reports */}
-                    <div style={{ display: "grid", gap: "16px" }}>
+                    {visibleMonthly.length > 0 && <div style={{ display: "grid", gap: "16px" }}>
                         <Stack direction="row" alignItems="center" spacing={2}>
                             <Typography variant="subtitle1" fontWeight={700} color="text.primary">
                                 {t("dashboard.hub.monthlyReports")}
@@ -210,10 +213,10 @@ export default function DashboardIndexPage() {
                                 <SectionCard key={card.href} card={card} router={router} t={t} />
                             ))}
                         </div>
-                    </div>
+                    </div>}
 
                     {/* Weekly Reports */}
-                    <div style={{ display: "grid", gap: "16px" }}>
+                    {visibleWeekly.length > 0 && <div style={{ display: "grid", gap: "16px" }}>
                         <Stack direction="row" alignItems="center" spacing={2}>
                             <Typography variant="subtitle1" fontWeight={700} color="text.primary">
                                 {t("dashboard.hub.weeklyReports")}
@@ -221,14 +224,14 @@ export default function DashboardIndexPage() {
                             <Divider style={{ flex: 1 }} />
                         </Stack>
                         <div style={{ display: "grid", gap: "16px", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))" }}>
-                            {WEEKLY_SECTIONS.map((card) => (
+                            {visibleWeekly.map((card) => (
                                 <SectionCard key={card.href} card={card} router={router} t={t} />
                             ))}
                         </div>
-                    </div>
+                    </div>}
 
                     {/* Cross-Period */}
-                    <div style={{ display: "grid", gap: "16px" }}>
+                    {visibleShared.length > 0 && <div style={{ display: "grid", gap: "16px" }}>
                         <Stack direction="row" alignItems="center" spacing={2}>
                             <Typography variant="subtitle1" fontWeight={700} color="text.primary">
                                 {t("dashboard.hub.crossPeriod")}
@@ -236,11 +239,11 @@ export default function DashboardIndexPage() {
                             <Divider style={{ flex: 1 }} />
                         </Stack>
                         <div style={{ display: "grid", gap: "16px", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))" }}>
-                            {SHARED_SECTIONS.map((card) => (
+                            {visibleShared.map((card) => (
                                 <SectionCard key={card.href} card={card} router={router} t={t} />
                             ))}
                         </div>
-                    </div>
+                    </div>}
 
                 </div>
             </div>

@@ -12,6 +12,7 @@ export const languages = [
 
 export const translations = {
     en: {
+        "access.analyticsScopeNotice": "Totals and client history include only your authorized studios and selected filters. Spending is calculated within that scope.",
         "access.entireSites": "Entire sites (all current and future studios)",
         "access.additionalStudios": "Individually selected studios",
         "access.scopePreview": "Studio scope preview",
@@ -772,6 +773,7 @@ export const translations = {
         "weekdaysShort.sunday": "Sun",
     },
     es: {
+        "access.analyticsScopeNotice": "Los totales y el historial incluyen solo los estudios autorizados y los filtros seleccionados. El gasto se calcula dentro de ese alcance.",
         "access.entireSites": "Sitios completos (todos los estudios actuales y futuros)",
         "access.additionalStudios": "Estudios seleccionados individualmente",
         "access.scopePreview": "Vista previa del alcance por estudio",

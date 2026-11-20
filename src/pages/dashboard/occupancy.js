@@ -1,3 +1,4 @@
+import useScopedLocationFilters from "@/hooks/useScopedLocationFilters";
 import Head from "next/head";
 import { useRouter } from "next/router";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -310,6 +311,8 @@ export default function OccupancyPage() {
             if (requestId === dashboardRequest.current) setLoading(false);
         }
     };
+
+    useScopedLocationFilters({filters, setFilters, onNormalize: () => setPeriodNavigationVersion(v => v + 1)});
 
     useEffect(() => {
         fetchLookups().catch(() => {});
