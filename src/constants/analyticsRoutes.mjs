@@ -10,12 +10,14 @@ export const analyticsRoutes = {
     "/dashboard/revenue": {capability: "can_view_revenue_dashboard"},
     "/dashboard/top-clients": {capability: "can_view_client_rankings"},
     "/dashboard": {anyCapabilities: capabilityCategories.dashboards},
+    "/clients/directory": {capability: "can_view_client_dashboard"},
     "/clients/[id]": {capability: "can_view_client_profiles"},
     "/clients": {capability: "can_view_client_dashboard"},
     "/retention": {allCapabilities: ["can_view_retention_dashboard", "can_view_client_profiles"]},
 };
 export function analyticsRequirement(path) {
     const clean = path.split("?")[0];
+    if (clean === "/clients/directory" || clean === "/clients/directory/") return analyticsRoutes["/clients/directory"];
     if (/^\/clients\/[^/]+\/?$/.test(clean)) return analyticsRoutes["/clients/[id]"];
     const key = Object.keys(analyticsRoutes).sort((a,b)=>b.length-a.length)
         .find(key => clean === key || clean.startsWith(key + "/"));

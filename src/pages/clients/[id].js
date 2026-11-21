@@ -440,7 +440,7 @@ export default function ClientProfile() {
     const returnTo = validReturnTo ? returnToValue : "/clients";
     const returnLabel = returnTo.startsWith("/dashboard/top-clients")
         ? t("clients.backToTopClients")
-        : t("clients.backToDirectory");
+        : returnTo.startsWith("/clients/directory") ? t("clients.backToDirectory") : t("overview.backOverview");
 
     return (
         <MainPage>
