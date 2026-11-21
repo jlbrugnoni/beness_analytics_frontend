@@ -11,7 +11,7 @@ test('scheduled and incoming contacts have different activity references and nor
  assert.equal(localInput(new Date(draft.actual)),draft.actual);
 });
 test('purchase reports and optouts cannot create another scheduled outbound contact',()=>{
- assert.equal(contactStep(context,{...draft,outcome:'already_bought'}),'await_confirmation');
+ assert.equal(contactStep(context,{...draft,outcome:'already_bought',next_step:'await_confirmation'}),'await_confirmation');
  assert.equal(contactStep(context,{...draft,outcome:'do_not_contact'}),'restrict');
  const p=contactPayload(context,{...draft,outcome:'do_not_contact'},id);assert.equal(p.contact_date,null);
  const paused={...context,case:{...context.case,status:'restricted_review',restriction_active:true},permissions:{...context.permissions,can_schedule:false,can_preserve:true,can_review_purchase:false}};
@@ -19,8 +19,8 @@ test('purchase reports and optouts cannot create another scheduled outbound cont
 });
 test('coverage keeps next work without pretending to complete a planned contact',()=>{
  const coverage={...context,permissions:{...context.permissions,can_schedule:false,can_preserve:true,requires_change_note:true}};
- assert.equal(contactStep(coverage,draft),'preserve');assert.equal(contactPayload(coverage,draft,id).activity_id,null);
- assert.equal(contactProblem(coverage,draft),null);
+ assert.equal(contactStep(coverage,{...draft,next_step:'preserve'}),'preserve');assert.equal(contactPayload(coverage,{...draft,next_step:'preserve'},id).activity_id,null);
+ assert.equal(contactProblem(coverage,{...draft,next_step:'preserve'}),null);
 });
 test('required details and colleague scheduling reasons are validated',()=>{
  assert.equal(contactProblem(context,draft),null);

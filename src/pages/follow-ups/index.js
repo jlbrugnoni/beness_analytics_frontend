@@ -111,7 +111,7 @@ export default function FollowupBoard() {
         </Stack></Box>
         <ReadOnlyCaseDialog caseId={selected?.id} open={Boolean(selected)} onClose={()=>setSelection(null)} scope={view} actorId={access.user?.id}
             context={`${identity}:${selected?.version || 0}`} {...{token,base,t,language}}
-            onUpdated={result=>{refresh();setNotice(result.state==='recorded'?'contact':'assignment');if(!result.can_open)setSelection(null);}} />
-        <Snackbar open={Boolean(notice)} autoHideDuration={5000} onClose={()=>setNotice(null)}><Alert severity="success" onClose={()=>setNotice(null)}>{t(notice==='contact'?'contact.saved':'board.updated')}</Alert></Snackbar>
+            onUpdated={result=>{refresh();setNotice(result.state==='closed'?'closed':result.state==='recorded'?'contact':'assignment');if(!result.can_open)setSelection(null);}} />
+        <Snackbar open={Boolean(notice)} autoHideDuration={5000} onClose={()=>setNotice(null)}><Alert severity="success" onClose={()=>setNotice(null)}>{t(notice==='closed'?'close.saved':notice==='contact'?'contact.saved':'board.updated')}</Alert></Snackbar>
     </MainPage>;
 }

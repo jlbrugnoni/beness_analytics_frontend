@@ -1,6 +1,7 @@
+import CaseClosure from './CaseClosure';
 import CaseAssignment from './CaseAssignment';
 import ContactRecordForm from './ContactRecordForm';
-import ContactHistory from './ContactHistory';
+import ContactHistory,{actualTime} from './ContactHistory';
 import {useEffect,useRef,useState} from 'react';
 import axios from 'axios';
 import {Alert,Box,Button,Chip,Dialog,DialogActions,DialogContent,DialogTitle,LinearProgress,Paper,Stack,Tab,Tabs,Typography,useMediaQuery} from '@mui/material';
@@ -60,6 +61,7 @@ export default function ReadOnlyCaseDialog({caseId,open,onClose,scope,context,to
         <DialogContent dividers ref={body} sx={{minHeight:320}}>
             {failure?<Alert severity="error" action={<Button onClick={refresh}>{t('overview.retry')}</Button>}>{t([403,404].includes(failure)?'crm.notFound':'crm.loadError')}</Alert>:!workspace?<LinearProgress aria-label={t('crm.loading')} />:<Stack spacing={2}>
                 <ContactRestriction active={data.restriction_active} t={t} />
+                {data.status==='closed' && <Alert severity="success">{t('close.caseClosed')} {t(`crm.closure.${data.closure_outcome}`)}</Alert>}
                 {workspace.owner_eligible===false && <Alert severity="warning">{t('crm.assign.ownerIneligible')}</Alert>}
                 <Box hidden={tab!=='situation'}><Stack spacing={2}>
                     <Box><Chip label={t(`crm.status.${data.status}`)} color={data.status==='restricted_review'?'warning':'default'} /></Box>
@@ -67,6 +69,8 @@ export default function ReadOnlyCaseDialog({caseId,open,onClose,scope,context,to
                         <Fact label={t('crm.owner')}>{data.assigned_to?.name || t('crm.unassigned')}</Fact><Fact label={t('crm.studio')}>{data.responsible_studio.name}</Fact>
                         <Fact label={t('contact.phone')}>{workspace.phone}</Fact><Fact label={t('contact.email')}>{workspace.email}</Fact>
                         {data.status==='open' && <Fact label={t('crm.nextContact')}>{data.next_contact?`${displayDate(data.next_contact.date,language)}${contactTime(data.next_contact.time)?` · ${contactTime(data.next_contact.time)}`:''}`:t('crm.notScheduled')}</Fact>}
+                        {data.closure_outcome && <Fact label={t('crm.closure')}>{t(`crm.closure.${data.closure_outcome}`)}</Fact>}
+                        {data.closed_at && <Fact label={t('close.closedAt')}>{actualTime(data.closed_at,workspace.timezone,language)}</Fact>}
                         {data.review_date && <Fact label={t('crm.reviewDate')}>{displayDate(data.review_date,language)}</Fact>}
                         {data.opening_context_available?<><Fact label={t('crm.reason')}>{t(`crm.reason.${data.primary_reason}`)}</Fact><Fact label={t('crm.openingMonth')}>{displayMonth(data.opening_month,language)}</Fact></>:<Typography>{t('crm.contextHidden')}</Typography>}
                     </Box>
@@ -77,9 +81,10 @@ export default function ReadOnlyCaseDialog({caseId,open,onClose,scope,context,to
                         {links.email && <Button component="a" href={workspace.permissions.can_outbound?links.email:undefined} disabled={!workspace.permissions.can_outbound}>{t('contact.emailAction')}</Button>}
                     </Stack>
                     <Typography variant="caption" color="text.secondary">{t('contact.shortcutHelp')}</Typography>
+                    <CaseClosure key={`${key}:${retry}`} {...{workspace,actorId,query,token,base,t,language}} onBusy={setBusy} onRefresh={refresh} onSaved={result=>{draftCache.current=null;setTab('situation');updated(result);}} />
                     <Evidence key={key} {...{workspace,t,language}} />
                 </Stack></Box>
-                <Box hidden={tab!=='record'}><ContactRecordForm key={`${key}:${retry}`} {...{workspace,actorId,query,token,base,t,draftCache}} active={tab==='record'} onBusy={setBusy} onRefresh={refresh} onSaved={result=>{draftCache.current=null;setTab('history');updated(result);}} /></Box>
+                <Box hidden={tab!=='record'}><ContactRecordForm key={`${key}:${retry}`} {...{workspace,actorId,query,token,base,t,draftCache,language}} active={tab==='record'} onBusy={setBusy} onRefresh={refresh} onSaved={result=>{draftCache.current=null;setTab('history');updated(result);}} /></Box>
                 <Box hidden={tab!=='history'}>{workspace.can_view_history?<ContactHistory key={key} {...{caseId,query,token,base,t,language}} zone={workspace.timezone} epoch={retry} active={tab==='history'} />:<Alert severity="info">{t('contact.noHistoryPermission')}</Alert>}</Box>
                 <Box hidden={tab!=='assignment'}><CaseAssignment key={`${key}:${retry}`} revision={data.revision} {...{caseId,actorId,query,token,base,t}} onRefresh={refresh} onUpdated={updated} /></Box>
             </Stack>}

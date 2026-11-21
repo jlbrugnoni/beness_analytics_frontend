@@ -1,13 +1,14 @@
 import {useEffect,useRef,useState} from 'react';
 import axios from 'axios';
 import {Alert,Box,Button,MenuItem,Stack,TextField,Typography} from '@mui/material';
-import {CONTACT_CHANNELS,CONTACT_OUTCOMES,contactPayload,contactPendingKey,contactProblem,contactStep,localInput,readContactPending,shiftDay} from '@/constants/contactWorkspace.mjs';
+import {CONTACT_CHANNELS,CONTACT_OUTCOMES,contactPayload,contactPendingKey,contactProblem,contactStep,nextContactOptions,localInput,readContactPending,shiftDay} from '@/constants/contactWorkspace.mjs';
+import {ClosureFields} from './CaseClosure';
 import {assignmentFailure} from '@/constants/caseAssignment.mjs';
 
-export default function ContactRecordForm({workspace,actorId,query,token,base,t,onSaved,onRefresh,onBusy,active,draftCache}) {
+export default function ContactRecordForm({workspace,actorId,query,token,base,t,onSaved,onRefresh,onBusy,active,draftCache,language}) {
     const id=workspace.case.id,permissions=workspace.permissions,key=contactPendingKey(actorId,id);
     const [draft,setDraft]=useState(()=>draftCache.current || ({channel:'call',direction:permissions.can_outbound?'outbound':'inbound',mode:workspace.planned_activity_id?'planned':'unscheduled',
-        actual:localInput(),outcome:'contacted',notes:'',contact_date:shiftDay(workspace.today),contact_time:'',review_date:shiftDay(workspace.today,2),change_note:'',next_step:permissions.can_preserve?'preserve':'schedule'}));
+        actual:localInput(),outcome:'contacted',notes:'',contact_date:shiftDay(workspace.today),contact_time:'',review_date:shiftDay(workspace.today,2),change_note:'',next_step:'',closure_outcome:'',closure_note:'',purchase_id:'',purchase_note:''}));
     const [intent,setIntent]=useState(null),[ready,setReady]=useState(false),[error,setError]=useState(null),[saving,setSaving]=useState(false),[stale,setStale]=useState(false);
     const alive=useRef(false),busy=useRef(false),done=useRef(false),shown=useRef(Boolean(draftCache.current));
     useEffect(()=>{if(active && !shown.current){shown.current=true;setDraft(current=>({...current,actual:localInput()}));}},[active]);
@@ -33,7 +34,7 @@ export default function ContactRecordForm({workspace,actorId,query,token,base,t,
         // eslint-disable-next-line react-hooks/exhaustive-deps
     },[ready,key,id,url,query,token]);
     const problem=contactProblem(workspace,draft),step=contactStep(workspace,draft),frozen=Boolean(intent) || saving;
-    const change=(field,value)=>setDraft(current=>({...current,[field]:value}));
+    const change=(field,value)=>setDraft(current=>({...current,[field]:value,...(['outcome','direction'].includes(field)?{next_step:'',closure_outcome:'',closure_note:'',purchase_id:'',purchase_note:''}:{})}));
     const save=async()=>{
         if(busy.current || !ready || (!intent && (problem || stale)))return;
         const payload=intent || contactPayload(workspace,draft,crypto.randomUUID());
@@ -65,14 +66,17 @@ export default function ContactRecordForm({workspace,actorId,query,token,base,t,
             <TextField type="datetime-local" required label={t('contact.actual')} value={draft.actual} disabled={frozen} onChange={e=>change('actual',e.target.value)} InputLabelProps={{shrink:true}} helperText={t('contact.deviceTime')} />
             <TextField select size="small" label={t('contact.outcome')} value={draft.outcome} disabled={frozen} onChange={e=>change('outcome',e.target.value)}>{CONTACT_OUTCOMES.map(value=><MenuItem key={value} value={value}>{t(`contact.outcome.${value}`)}</MenuItem>)}</TextField>
             <TextField multiline minRows={3} label={t('contact.notes')} value={draft.notes} required={['other','do_not_contact','already_bought'].includes(draft.outcome)} disabled={frozen} onChange={e=>change('notes',e.target.value)} inputProps={{maxLength:10000}} />
-            {permissions.can_preserve && permissions.can_schedule && !['do_not_contact','already_bought'].includes(draft.outcome) && <TextField select label={t('contact.next')} value={draft.next_step} disabled={frozen} onChange={e=>change('next_step',e.target.value)}>
-                <MenuItem value="preserve">{t('contact.preserve')}</MenuItem><MenuItem value="schedule">{t('contact.schedule')}</MenuItem>
+            {draft.outcome!=='do_not_contact' && <TextField select required label={t('contact.next')} value={nextContactOptions(workspace,draft).includes(draft.next_step)?draft.next_step:''} disabled={frozen} onChange={e=>change('next_step',e.target.value)}>
+                <MenuItem value="" disabled>{t('contact.chooseNext')}</MenuItem>
+                {nextContactOptions(workspace,draft).map(value=><MenuItem key={value} value={value}>{t(`contact.${value}`)}</MenuItem>)}
             </TextField>}
+            {step==='close' && <><Alert severity="warning">{t('close.afterContact')}</Alert><ClosureFields context={workspace.closure} draft={{outcome:draft.closure_outcome || '',note:draft.closure_note || '',purchase_id:draft.purchase_id || ''}}
+                t={t} language={language} disabled={frozen} onlyPurchase={draft.outcome==='already_bought'} onChange={value=>setDraft(current=>({...current,closure_outcome:value.outcome,closure_note:value.note,purchase_id:value.purchase_id}))} /></>}
             {step==='schedule' && <Box sx={{display:'grid',gridTemplateColumns:{xs:'1fr',sm:'1fr 1fr'},gap:2}}>
                 <TextField type="date" required label={t('contact.nextDate')} value={draft.contact_date} disabled={frozen} onChange={e=>change('contact_date',e.target.value)} InputLabelProps={{shrink:true}} />
                 <TextField type="time" label={t('contact.nextTime')} value={draft.contact_time} disabled={frozen} onChange={e=>change('contact_time',e.target.value)} InputLabelProps={{shrink:true}} />
             </Box>}
-            {step==='await_confirmation' && <><Alert severity="info">{t('contact.purchaseHelp')}</Alert><TextField type="date" required label={t('contact.reviewDate')} value={draft.review_date} disabled={frozen} onChange={e=>change('review_date',e.target.value)} InputLabelProps={{shrink:true}} /></>}
+            {step==='await_confirmation' && <>{draft.outcome!=='already_bought' && <TextField required multiline minRows={2} label={t('close.purchaseDetails')} value={draft.purchase_note || ''} disabled={frozen} onChange={e=>change('purchase_note',e.target.value)} inputProps={{maxLength:10000}} />}<Alert severity="info">{t(draft.outcome==='already_bought'?'contact.purchaseHelp':'close.reviewHelp')}</Alert><TextField type="date" required label={t('contact.reviewDate')} value={draft.review_date} disabled={frozen} onChange={e=>change('review_date',e.target.value)} InputLabelProps={{shrink:true}} /></>}
             {step==='restrict' && <Alert severity="warning">{t('contact.restrictHelp')}</Alert>}
             {step==='preserve' && <Alert severity="info">{t('contact.preserveHelp')}</Alert>}
             {permissions.requires_change_note && ['schedule','await_confirmation'].includes(step) && <TextField required label={t('contact.changeNote')} value={draft.change_note} disabled={frozen} onChange={e=>change('change_note',e.target.value)} inputProps={{maxLength:10000}} />}
