@@ -1,3 +1,4 @@
+import CaseAssignment from './CaseAssignment';
 import {useEffect,useState} from 'react';
 import axios from 'axios';
 import {Alert,Box,Button,Chip,Dialog,DialogActions,DialogContent,DialogTitle,LinearProgress,Stack,Typography,useMediaQuery} from '@mui/material';
@@ -8,7 +9,7 @@ import {ContactRestriction} from './ClientFollowup';
 function Fact({label,children}) {
     return <Box><Typography variant="caption" color="text.secondary">{label}</Typography><Typography sx={{overflowWrap:'anywhere'}}>{children}</Typography></Box>;
 }
-export default function ReadOnlyCaseDialog({caseId,open,onClose,scope,context,token,base,t,language}) {
+export default function ReadOnlyCaseDialog({caseId,open,onClose,scope,context,token,base,t,language,actorId,onUpdated}) {
     const [payload,setPayload]=useState(null),[error,setError]=useState(null),[retry,setRetry]=useState(0);
     const mobile=useMediaQuery('(max-width:599px)');
     const query=caseScopeQuery(scope),key=JSON.stringify([caseId,query,context,token]);
@@ -27,7 +28,7 @@ export default function ReadOnlyCaseDialog({caseId,open,onClose,scope,context,to
         <DialogContent dividers>
             {failure?<Alert severity="error" action={<Button onClick={()=>setRetry(n=>n+1)}>{t('overview.retry')}</Button>}>{t([403,404].includes(failure)?'crm.notFound':'crm.loadError')}</Alert>:!data?<LinearProgress aria-label={t('crm.loading')} />:
                 <Stack spacing={2}>
-                    <Typography variant="body2" color="text.secondary">{t('crm.readOnlyHelp')}</Typography>
+
                     <ContactRestriction active={data.restriction_active} t={t} />
                     <Box><Chip label={t(`crm.status.${data.status}`)} color={data.status==='restricted_review'?'warning':'default'} /></Box>
                     <Fact label={t('crm.owner')}>{data.assigned_to?.name || t('crm.unassigned')}</Fact>
@@ -40,6 +41,7 @@ export default function ReadOnlyCaseDialog({caseId,open,onClose,scope,context,to
                     </>:<Typography variant="body2" color="text.secondary">{t('crm.contextHidden')}</Typography>}
                     {data.closure_outcome && <Fact label={t('crm.closure')}>{t(`crm.closure.${data.closure_outcome}`)}</Fact>}
                     <Typography variant="caption" color="text.secondary">{t('crm.currentHelp')}</Typography>
+                    <CaseAssignment key={key} revision={data.revision} {...{caseId,actorId,query,token,base,t}} onRefresh={()=>setRetry(n=>n+1)} onUpdated={result=>{setRetry(n=>n+1);onUpdated?.(result);}} />
                 </Stack>}
         </DialogContent>
         <DialogActions><Button onClick={onClose}>{t('overview.close')}</Button></DialogActions>
