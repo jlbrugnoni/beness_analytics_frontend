@@ -1,3 +1,4 @@
+import {followupBoardTranslations} from "./followupBoard.mjs";
 import {caseAssignmentTranslations} from "./caseAssignment.mjs";
 import {caseCreationTranslations} from "./caseCreation.mjs";
 import {clientFollowupTranslations} from "./clientFollowup.mjs";
@@ -20,6 +21,7 @@ export const translations = {
         ...clientFollowupTranslations.en,
         ...caseCreationTranslations.en,
         ...caseAssignmentTranslations.en,
+        ...followupBoardTranslations.en,
         "access.analyticsScopeNotice": "Totals and client history include only your authorized studios and selected filters. Spending is calculated within that scope.",
         "access.entireSites": "Entire sites (all current and future studios)",
         "access.additionalStudios": "Individually selected studios",
@@ -785,6 +787,7 @@ export const translations = {
         ...clientFollowupTranslations.es,
         ...caseCreationTranslations.es,
         ...caseAssignmentTranslations.es,
+        ...followupBoardTranslations.es,
         "access.analyticsScopeNotice": "Los totales y el historial incluyen solo los estudios autorizados y los filtros seleccionados. El gasto se calcula dentro de ese alcance.",
         "access.entireSites": "Sitios completos (todos los estudios actuales y futuros)",
         "access.additionalStudios": "Estudios seleccionados individualmente",

@@ -11,6 +11,7 @@ import benessLogo from "../images/beness-logo.png";
 import AssessmentIcon from "@mui/icons-material/Assessment";
 import CloudUploadIcon from "@mui/icons-material/CloudUpload";
 import DashboardIcon from "@mui/icons-material/Dashboard";
+import ViewKanbanIcon from "@mui/icons-material/ViewKanban";
 import EventNoteIcon from "@mui/icons-material/EventNote";
 import HomeIcon from "@mui/icons-material/Home";
 import LogoutIcon from "@mui/icons-material/Logout";
@@ -46,6 +47,7 @@ const navItems = [
     { anyCapabilities: ["can_view_monthly_dashboard", "can_view_weekly_dashboard", "can_view_attendance_dashboard", "can_view_occupancy_dashboard", "can_view_retention_dashboard", "can_view_conversion_dashboard", "can_view_revenue_dashboard", "can_view_client_rankings", "can_view_weekly_report"], href: "/dashboard", labelKey: "nav.dashboard", key: "dashboard", icon: DashboardIcon },
     { href: "/finance", labelKey: "nav.finance", key: "finance", icon: AccountBalanceIcon, finance: true },
     { capability: "can_view_client_dashboard", href: "/clients", labelKey: "nav.clients", key: "clients", icon: PeopleIcon },
+    { capability: "can_view_followup_cases", href: "/follow-ups", labelKey: "nav.followups", key: "followups", icon: ViewKanbanIcon },
     { allCapabilities: ["can_view_retention_dashboard", "can_view_client_profiles"], href: "/retention", labelKey: "nav.retention", key: "retention", icon: ReplayIcon },
     { href: "/schedule", labelKey: "nav.schedule", key: "schedule", icon: EventNoteIcon },
     { href: "/uploads", labelKey: "nav.uploads", key: "uploads", icon: CloudUploadIcon, capability: "can_upload_data" },
