@@ -1,3 +1,4 @@
+import ClientFollowup from './ClientFollowup';
 import {Box, Button, Chip, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TableSortLabel, Tooltip, Typography, useMediaQuery} from '@mui/material';
 import {categoryColor,displayAmount,displayDate,fillText,rowIndicators} from '@/constants/clientOverview.mjs';
 
@@ -11,10 +12,11 @@ function Indicators({row,t}) {
     return <Stack direction="row" flexWrap="wrap" gap={0.5}>
         {rowIndicators(row).map(item=><Chip size="small" variant="outlined" key={item.key} color={item.color}
             label={t(`overview.${item.category?'category':'indicator'}.${item.key}`)} />)}
+        {row.follow_up?.restriction_active && <Chip size="small" color="warning" label={t('crm.doNotContact')} />}
         {row.is_provisional && <Tooltip title={t('overview.provisionalHelp')}><Chip size="small" variant="outlined" label={t('overview.provisional')} /></Tooltip>}
     </Stack>;
 }
-export default function MonthlyClientList({rows,ordering,onSort,onDetails,canViewMoney,t,language}) {
+export default function MonthlyClientList({rows,ordering,onSort,onDetails,canViewMoney,canViewCases,canCreateCases,onCase,t,language}) {
     const mobile=useMediaQuery('(max-width: 899px)');
     const date = value=>displayDate(value,language);
     const activity = row=>fillText(t('overview.activitySummary'),{visits:row.selected_month.attended_visits,purchases:row.selected_month.service_purchase_rows});
@@ -33,6 +35,7 @@ export default function MonthlyClientList({rows,ordering,onSort,onDetails,canVie
                     <Typography variant="body2">{t('overview.latestAttendance')}: {date(row.latest_imported_facts.last_attended_date)}</Typography>
                     <Typography variant="body2">{t('overview.latestPurchase')}: {date(row.latest_imported_facts.last_service_record_date)}</Typography>
                 </Box>
+                <ClientFollowup info={row.follow_up} canRead={canViewCases} canCreate={canCreateCases} onOpen={onCase} {...{t,language}} />
                 <Button variant="outlined" onClick={()=>onDetails(row)} aria-label={fillText(t('overview.detailsFor'),{client:row.client})}>{t('overview.details')}</Button>
             </Stack>
         </Paper>)}
@@ -42,6 +45,7 @@ export default function MonthlyClientList({rows,ordering,onSort,onDetails,canVie
             <TableHead>
                 <TableRow>
                     <TableCell rowSpan={2} sx={{minWidth:180,left:0,zIndex:5}}>{sort('client',t('overview.client'))}</TableCell>
+                    {canViewCases && <TableCell rowSpan={2} sx={{minWidth:180}}>{t('crm.current')}</TableCell>}
                     <TableCell colSpan={canViewMoney?4:3} align="center" sx={{backgroundColor:'action.hover',fontWeight:700}}>{t('overview.selectedMonth')}</TableCell>
                     <TableCell colSpan={2} align="center" sx={{fontWeight:700}}>{t('overview.latestInfo')}</TableCell>
                     <TableCell rowSpan={2}>{t('overview.details')}</TableCell>
@@ -62,6 +66,7 @@ export default function MonthlyClientList({rows,ordering,onSort,onDetails,canVie
                         <Typography variant="caption" display="block" color="text.secondary">{row.mindbody_id || '—'} · {row.site}</Typography>
                         <Typography variant="caption" color="text.secondary">{studios(row)}</Typography>
                     </TableCell>
+                    {canViewCases && <TableCell><ClientFollowup info={row.follow_up} canRead={canViewCases} canCreate={canCreateCases} onOpen={onCase} {...{t,language}} /></TableCell>}
                     <TableCell><ClientCategory {...{row,t}} /></TableCell>
                     <TableCell><Indicators {...{row,t}} /></TableCell>
                     <TableCell><Typography variant="body2">{activity(row)}</Typography></TableCell>

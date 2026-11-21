@@ -1,3 +1,4 @@
+import {clientFollowupTranslations} from "./clientFollowup.mjs";
 import { clientOverviewTranslations } from "./clientOverview.mjs";
 import { crmAccessTranslations } from "./crmAccess";
 import { financeTranslations } from "./finance";
@@ -14,6 +15,7 @@ export const languages = [
 export const translations = {
     en: {
         ...clientOverviewTranslations.en,
+        ...clientFollowupTranslations.en,
         "access.analyticsScopeNotice": "Totals and client history include only your authorized studios and selected filters. Spending is calculated within that scope.",
         "access.entireSites": "Entire sites (all current and future studios)",
         "access.additionalStudios": "Individually selected studios",
@@ -776,6 +778,7 @@ export const translations = {
     },
     es: {
         ...clientOverviewTranslations.es,
+        ...clientFollowupTranslations.es,
         "access.analyticsScopeNotice": "Los totales y el historial incluyen solo los estudios autorizados y los filtros seleccionados. El gasto se calcula dentro de ese alcance.",
         "access.entireSites": "Sitios completos (todos los estudios actuales y futuros)",
         "access.additionalStudios": "Estudios seleccionados individualmente",

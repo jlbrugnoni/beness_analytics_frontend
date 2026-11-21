@@ -1,3 +1,4 @@
+import {ContactRestriction} from '@/components/clients/ClientFollowup';
 import Head from 'next/head';
 import {useRouter} from 'next/router';
 import {useEffect, useMemo, useRef, useState} from 'react';
@@ -224,6 +225,7 @@ export default function ClientProfile() {
         <Box sx={{p:{xs:1.5,sm:3},maxWidth:1600,mx:'auto',boxSizing:'border-box',width:'100%'}}><Stack spacing={2}>
             <Box><Button startIcon={<ArrowBackIcon />} onClick={()=>router.push(returnTo)}>{t(returnTo.startsWith('/dashboard/top-clients')?'clients.backToTopClients':returnTo.startsWith('/clients/directory')?'clients.backToDirectory':'overview.backOverview')}</Button></Box>
             <Box><Typography component="h1" variant="h4" fontWeight={700}>{profile?.client.name || t('clients.title')}</Typography>{profile && <Typography color="text.secondary" sx={{overflowWrap:'anywhere'}}>{profile.client.site} · {profile.client.mindbody_id || '—'}<br />{[profile.client.email,profile.client.phone].filter(Boolean).join(' · ') || t('clients.contactUnavailable')}</Typography>}</Box>
+            <ContactRestriction active={profile?.contact_restriction_active} t={t} />
             {diagnostics && <Alert severity="info">{t('profile.scopeHelp')}</Alert>}
             <Paper variant="outlined" sx={{p:2,display:'grid',gap:1.5,gridTemplateColumns:{xs:'1fr',md:'repeat(3,minmax(0,1fr))'}}}>
                 <Stack direction="row" alignItems="center" gap={0.5}>

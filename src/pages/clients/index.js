@@ -1,7 +1,8 @@
+import ReadOnlyCaseDialog from '@/components/clients/ReadOnlyCaseDialog';
 import Head from 'next/head';
 import Link from 'next/link';
 import {useRouter} from 'next/router';
-import {useEffect, useMemo, useState} from 'react';
+import {useEffect, useMemo, useRef, useState} from 'react';
 import axios from 'axios';
 import {Alert, Box, Button, Chip, Collapse, IconButton, InputAdornment, LinearProgress, MenuItem, Paper,
     Stack, Tab, TablePagination, Tabs, TextField, Tooltip, Typography} from '@mui/material';
@@ -30,12 +31,14 @@ export default function MonthlyClientsOverview() {
     const [fallbackMonth]=useState(lastCompletedMonth);
     const canView=Boolean(access.capabilities?.can_view_client_dashboard);
     const canViewMoney=Boolean(access.capabilities?.can_view_money);
+    const canViewCases=Boolean(access.capabilities?.can_view_followup_cases);
+    const canCreateCases=Boolean(access.capabilities?.can_create_followup_cases);
     const canViewProfiles=Boolean(access.capabilities?.can_view_client_profiles);
     const scopeKey=JSON.stringify(access.location_scope || null);
     const query=router.asPath?.split('?')[1] || '';
     const view=useMemo(()=>parseOverviewQuery(query,access,fallbackMonth),[query,access,fallbackMonth]);
     const params=overviewParams(view);
-    const requestKey=JSON.stringify([access.user?.id,scopeKey,canViewMoney,params]);
+    const requestKey=JSON.stringify([access.user?.id,scopeKey,access.capabilities,params,token]);
     const ready=Boolean(router.isReady && token && access.location_scope && canView);
     const hasLocations=Boolean(access.location_scope?.has_global_access || access.location_scope?.explicit_site_ids?.length || access.location_scope?.selected_studio_ids?.length);
     const [payload,setPayload]=useState(null);
@@ -43,6 +46,8 @@ export default function MonthlyClientsOverview() {
     const [errorStatus,setErrorStatus]=useState(null);
     const [retry,setRetry]=useState(0);
     const [selected,setSelected]=useState(null);
+    const [caseSelection,setCaseSelection]=useState(null);
+    const caseOpenCounter=useRef(0);
     const [moreFilters,setMoreFilters]=useState(false);
     const [search,setSearch]=useState(view.search);
     const [monthInput,setMonthInput]=useState(view.month);
@@ -50,6 +55,8 @@ export default function MonthlyClientsOverview() {
     const options=locationOptions(access,data?.options);
     const studios=view.site ? options.studios.filter(s=>String(s.site_id)===String(view.site)) : options.studios;
     const activeAdvanced=[view.activity,view.non_member_status,view.trial].filter(value=>value!=='all').length;
+    const selectedCase=ready && hasLocations && canViewCases && caseSelection?.key===requestKey?caseSelection:null;
+    const onCase=caseId=>setCaseSelection({id:caseId,key:requestKey,version:++caseOpenCounter.current});
     const selectedRow=ready && hasLocations && selected?.key===requestKey ? selected.row : null;
 
     useEffect(()=>setSearch(view.search),[view.search]);
@@ -196,7 +203,7 @@ export default function MonthlyClientsOverview() {
                     </Box>
                     {loading && <LinearProgress aria-label={t('overview.loading')} />}
                     {data?.results.length>0 && <MonthlyClientList rows={data.results} ordering={view.ordering} onSort={onSort}
-                        onDetails={row=>setSelected({key:requestKey,row})} {...{canViewMoney,t,language}} />}
+                        onDetails={row=>setSelected({key:requestKey,row})} {...{canViewMoney,canViewCases,canCreateCases,onCase,t,language}} />}
                     {data?.results.length===0 && <Box sx={{p:{xs:3,md:5},textAlign:'center'}}>
                         <Typography variant="h6">{t(data.count>0?'overview.emptyPage':'overview.emptyTitle')}</Typography><Typography color="text.secondary" sx={{my:1}}>{t('overview.emptyHelp')}</Typography>
                         <Button variant="outlined" onClick={clearFilters}>{t('overview.clearFilters')}</Button>
@@ -215,7 +222,9 @@ export default function MonthlyClientsOverview() {
                 </Typography></Tooltip>}
             </Stack>
         </Box>
-        <MonthlyClientDetails row={selectedRow} month={view.month} open={Boolean(selectedRow)} onClose={()=>setSelected(null)}
-            onProfile={canViewProfiles?openProfile:null} {...{canViewMoney,t,language}} />
+        <MonthlyClientDetails row={selectedRow} month={view.month} open={Boolean(selectedRow) && !selectedCase} onClose={()=>setSelected(null)}
+            onProfile={canViewProfiles?openProfile:null} {...{canViewMoney,canViewCases,canCreateCases,onCase,t,language}} />
+        <ReadOnlyCaseDialog caseId={selectedCase?.id} open={Boolean(selectedCase)} onClose={()=>setCaseSelection(null)} scope={view}
+            context={`${requestKey}:${selectedCase?.version || 0}`} {...{token,base,t,language}} />
     </MainPage>;
 }

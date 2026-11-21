@@ -1,3 +1,4 @@
+import ClientFollowup,{ContactRestriction} from './ClientFollowup';
 import {visibleClientWarnings} from '@/constants/clientNotices.mjs';
 import {useEffect, useState} from 'react';
 import {Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Divider, Paper, Stack, Tab, Tabs, Typography, useMediaQuery} from '@mui/material';
@@ -20,7 +21,7 @@ function Purchase({purchase, t, language, canViewMoney, currency}) {
     </Box>;
 }
 
-export default function MonthlyClientDetails({row, month, open, onClose, onProfile, canViewMoney, t, language}) {
+export default function MonthlyClientDetails({row, month, open, onClose, onProfile, canViewMoney, canViewCases, canCreateCases, onCase, t, language}) {
     const mobile = useMediaQuery('(max-width: 599px)');
     const [historyTab,setHistoryTab]=useState('purchases');
     useEffect(()=>setHistoryTab('purchases'),[row?.client_id,open]);
@@ -42,6 +43,8 @@ export default function MonthlyClientDetails({row, month, open, onClose, onProfi
         </DialogTitle>
         <DialogContent dividers>
             <Stack spacing={2}>
+                <ContactRestriction active={row.follow_up?.restriction_active} t={t} />
+                <ClientFollowup info={row.follow_up} canRead={canViewCases} canCreate={canCreateCases} onOpen={onCase} {...{t,language}} expanded />
                 {(row.email || row.phone) && <Box>
                     {row.email && <Fact label={t('overview.email')}>{row.email}</Fact>}
                     {row.phone && <Fact label={t('overview.phone')}>{row.phone}</Fact>}
