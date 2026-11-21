@@ -1,8 +1,8 @@
-import {Alert,Box,Button,Chip,Stack,Tooltip,Typography} from '@mui/material';
+import {Alert,Box,Button,Chip,Stack,Typography} from '@mui/material';
 import {displayDate} from '@/constants/clientOverview.mjs';
 import {contactTime,readableCase} from '@/constants/clientFollowup.mjs';
 
-export default function ClientFollowup({info,canRead,canCreate,onOpen,t,language,expanded=false}) {
+export default function ClientFollowup({info,canRead,canCreate,onOpen,onCreate,t,language,expanded=false}) {
     const current=readableCase(info,canRead);
     if(!canRead) return null;
     return <Stack spacing={0.75} alignItems="flex-start" sx={{minWidth:160,maxWidth:'100%'}}>
@@ -16,7 +16,7 @@ export default function ClientFollowup({info,canRead,canCreate,onOpen,t,language
         </> : info?.availability==='restricted' ? <Typography variant="body2" color="text.secondary">{t('crm.restricted')}</Typography> :
             info?.availability==='none' ? <>
                 <Typography variant="body2" color="text.secondary">{t('crm.noActive')}</Typography>
-                {canCreate && info.creation_allowed && <Tooltip title={t('crm.creationPending')}><span><Button size="small" disabled>{t('crm.createCase')}</Button></span></Tooltip>}
+                {canCreate && info.creation_allowed && <Button size="small" variant="outlined" onClick={onCreate} disabled={!info.creation_enabled}>{t('crm.createCase')}</Button>}
             </> : <Typography variant="body2" color="text.secondary">{t('crm.unavailable')}</Typography>}
     </Stack>;
 }

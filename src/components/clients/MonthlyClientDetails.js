@@ -21,7 +21,7 @@ function Purchase({purchase, t, language, canViewMoney, currency}) {
     </Box>;
 }
 
-export default function MonthlyClientDetails({row, month, open, onClose, onProfile, canViewMoney, canViewCases, canCreateCases, onCase, t, language}) {
+export default function MonthlyClientDetails({row, month, open, onClose, onProfile, canViewMoney, canViewCases, canCreateCases, onCase, onCreate, t, language}) {
     const mobile = useMediaQuery('(max-width: 599px)');
     const [historyTab,setHistoryTab]=useState('purchases');
     useEffect(()=>setHistoryTab('purchases'),[row?.client_id,open]);
@@ -44,7 +44,7 @@ export default function MonthlyClientDetails({row, month, open, onClose, onProfi
         <DialogContent dividers>
             <Stack spacing={2}>
                 <ContactRestriction active={row.follow_up?.restriction_active} t={t} />
-                <ClientFollowup info={row.follow_up} canRead={canViewCases} canCreate={canCreateCases} onOpen={onCase} {...{t,language}} expanded />
+                <ClientFollowup info={row.follow_up} canRead={canViewCases} canCreate={canCreateCases} onOpen={onCase} onCreate={()=>onCreate(row)} {...{t,language}} expanded />
                 {(row.email || row.phone) && <Box>
                     {row.email && <Fact label={t('overview.email')}>{row.email}</Fact>}
                     {row.phone && <Fact label={t('overview.phone')}>{row.phone}</Fact>}

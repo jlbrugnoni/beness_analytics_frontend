@@ -16,7 +16,7 @@ function Indicators({row,t}) {
         {row.is_provisional && <Tooltip title={t('overview.provisionalHelp')}><Chip size="small" variant="outlined" label={t('overview.provisional')} /></Tooltip>}
     </Stack>;
 }
-export default function MonthlyClientList({rows,ordering,onSort,onDetails,canViewMoney,canViewCases,canCreateCases,onCase,t,language}) {
+export default function MonthlyClientList({rows,ordering,onSort,onDetails,canViewMoney,canViewCases,canCreateCases,onCase,onCreate,t,language}) {
     const mobile=useMediaQuery('(max-width: 899px)');
     const date = value=>displayDate(value,language);
     const activity = row=>fillText(t('overview.activitySummary'),{visits:row.selected_month.attended_visits,purchases:row.selected_month.service_purchase_rows});
@@ -35,7 +35,7 @@ export default function MonthlyClientList({rows,ordering,onSort,onDetails,canVie
                     <Typography variant="body2">{t('overview.latestAttendance')}: {date(row.latest_imported_facts.last_attended_date)}</Typography>
                     <Typography variant="body2">{t('overview.latestPurchase')}: {date(row.latest_imported_facts.last_service_record_date)}</Typography>
                 </Box>
-                <ClientFollowup info={row.follow_up} canRead={canViewCases} canCreate={canCreateCases} onOpen={onCase} {...{t,language}} />
+                <ClientFollowup info={row.follow_up} canRead={canViewCases} canCreate={canCreateCases} onOpen={onCase} onCreate={()=>onCreate(row)} {...{t,language}} />
                 <Button variant="outlined" onClick={()=>onDetails(row)} aria-label={fillText(t('overview.detailsFor'),{client:row.client})}>{t('overview.details')}</Button>
             </Stack>
         </Paper>)}
@@ -66,7 +66,7 @@ export default function MonthlyClientList({rows,ordering,onSort,onDetails,canVie
                         <Typography variant="caption" display="block" color="text.secondary">{row.mindbody_id || '—'} · {row.site}</Typography>
                         <Typography variant="caption" color="text.secondary">{studios(row)}</Typography>
                     </TableCell>
-                    {canViewCases && <TableCell><ClientFollowup info={row.follow_up} canRead={canViewCases} canCreate={canCreateCases} onOpen={onCase} {...{t,language}} /></TableCell>}
+                    {canViewCases && <TableCell><ClientFollowup info={row.follow_up} canRead={canViewCases} canCreate={canCreateCases} onOpen={onCase} onCreate={()=>onCreate(row)} {...{t,language}} /></TableCell>}
                     <TableCell><ClientCategory {...{row,t}} /></TableCell>
                     <TableCell><Indicators {...{row,t}} /></TableCell>
                     <TableCell><Typography variant="body2">{activity(row)}</Typography></TableCell>
