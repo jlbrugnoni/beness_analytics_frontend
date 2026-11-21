@@ -1,3 +1,4 @@
+import {visibleClientWarnings} from '@/constants/clientNotices.mjs';
 import {useEffect, useState} from 'react';
 import {Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Divider, Paper, Stack, Tab, Tabs, Typography, useMediaQuery} from '@mui/material';
 import {categoryColor, displayAmount, displayDate, displayMonth} from '@/constants/clientOverview.mjs';
@@ -25,6 +26,7 @@ export default function MonthlyClientDetails({row, month, open, onClose, onProfi
     useEffect(()=>setHistoryTab('purchases'),[row?.client_id,open]);
     if(!row) return null;
     const membership=row.membership, activity=membership.not_renewed_activity, nonMember=row.non_member, trial=row.trial;
+    const warnings=visibleClientWarnings(row.evidence_warnings);
     const member = row.segments?.includes('members');
     const fmt = value=>displayDate(value,language);
     const amount = value=>displayAmount(value,row.selected_month.currency,language,canViewMoney);
@@ -44,9 +46,9 @@ export default function MonthlyClientDetails({row, month, open, onClose, onProfi
                     {row.email && <Fact label={t('overview.email')}>{row.email}</Fact>}
                     {row.phone && <Fact label={t('overview.phone')}>{row.phone}</Fact>}
                 </Box>}
-                {row.evidence_warnings?.length>0 && <Alert severity="warning">
+                {warnings.length>0 && <Alert severity="warning">
                     <Typography fontWeight={600}>{t('overview.reviewEvidence')}</Typography>
-                    <Box component="ul" sx={{m:0,pl:2.5}}>{row.evidence_warnings.map(key=><li key={key}>{t(`overview.warning.${key}`,t('overview.provisionalHelp'))}</li>)}</Box>
+                    <Box component="ul" sx={{m:0,pl:2.5}}>{warnings.map(key=><li key={key}>{t(`overview.warning.${key}`,t('overview.provisionalHelp'))}</li>)}</Box>
                 </Alert>}
                 <Box sx={{display:'grid',gridTemplateColumns:{xs:'1fr',md:'minmax(0,1fr) minmax(0,1fr)'},gap:2}}>
                     <Paper variant="outlined" sx={{p:2,minWidth:0}}>

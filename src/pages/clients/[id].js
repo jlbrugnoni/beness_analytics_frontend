@@ -1,68 +1,22 @@
-import Head from "next/head";
-import { useRouter } from "next/router";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import axios from "axios";
-
-import MainPage from "@/pages/mainPage";
-import useFetchToken from "@/components/useFetchUserId";
-import useI18n from "@/hooks/useI18n";
-import styles from "@/styles/tablePage.module.css";
-
-import Alert from "@mui/material/Alert";
-import Button from "@mui/material/Button";
-import Chip from "@mui/material/Chip";
-import Dialog from "@mui/material/Dialog";
-import DialogContent from "@mui/material/DialogContent";
-import DialogTitle from "@mui/material/DialogTitle";
-import IconButton from "@mui/material/IconButton";
-import MenuItem from "@mui/material/MenuItem";
-import Paper from "@mui/material/Paper";
-import Tab from "@mui/material/Tab";
-import Table from "@mui/material/Table";
-import TableBody from "@mui/material/TableBody";
-import TableCell from "@mui/material/TableCell";
-import TableContainer from "@mui/material/TableContainer";
-import TableHead from "@mui/material/TableHead";
-import TablePagination from "@mui/material/TablePagination";
-import TableRow from "@mui/material/TableRow";
-import Tabs from "@mui/material/Tabs";
-import TextField from "@mui/material/TextField";
-import ArrowBackIcon from "@mui/icons-material/ArrowBack";
-import ArrowBackIosNewIcon from "@mui/icons-material/ArrowBackIosNew";
-import ArrowForwardIosIcon from "@mui/icons-material/ArrowForwardIos";
-
-
-const previousMonthValue = () => {
-    const value = new Date();
-    value.setDate(1);
-    value.setMonth(value.getMonth() - 1);
-    return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}`;
-};
-
-
-const addMonths = (monthValue, amount) => {
-    const [year, month] = monthValue.split("-").map(Number);
-    const value = new Date(year, month - 1 + amount, 1);
-    return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}`;
-};
-
-
-const formatNumber = (value) => Number(value || 0).toLocaleString();
-const formatPercent = (value) => `${Number(value || 0).toLocaleString(undefined, {
-    maximumFractionDigits: 2,
-})}%`;
-const formatMoney = (value, restrictedLabel) => (
-    value === null || value === undefined
-        ? restrictedLabel
-        : Number(value).toLocaleString(undefined, {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2,
-        })
-);
-const formatDate = (value) => value || "N/A";
-const firstQueryValue = (value) => Array.isArray(value) ? value[0] : value;
-
-
+import Head from 'next/head';
+import {useRouter} from 'next/router';
+import {useEffect, useMemo, useRef, useState} from 'react';
+import axios from 'axios';
+import {Alert,Box,Button,Chip,IconButton,LinearProgress,MenuItem,Paper,Stack,Tab,Table,TableBody,TableCell,TableContainer,TableHead,TablePagination,TableRow,Tabs,TextField,Typography,useMediaQuery} from '@mui/material';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
+import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import MainPage from '@/pages/mainPage';
+import useFetchToken from '@/components/useFetchUserId';
+import useAccess from '@/hooks/useAccess';
+import useI18n from '@/hooks/useI18n';
+import {categoryColor,displayAmount,displayDate,displayMonth,lastCompletedMonth,locationOptions,moveMonth,validMonth} from '@/constants/clientOverview.mjs';
+import {showClientDiagnostics,visibleClientWarnings} from '@/constants/clientNotices.mjs';
+import {PROFILE_PERIODS,profileFilters,profileReturn} from '@/constants/clientProfile.mjs';
+const formatNumber=value=>Number(value || 0).toLocaleString();
+const formatPercent=value=>`${Number(value || 0).toLocaleString(undefined,{maximumFractionDigits:1})}%`;
+const formatMoney=value=>value==null?'—':Number(value).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const formatDate=value=>value || '—';
 const statusLabel = (status, t) => {
     const labels = {
         retained: "retention.status.retained",
@@ -108,7 +62,7 @@ function MetricCard({ label, value }) {
 }
 
 
-function SummaryPanel({ title, summary, continuity, t }) {
+function SummaryPanel({ title, summary, continuity, t, canViewMoney }) {
     if (!summary) return null;
     const cards = [
         [t("clients.visits"), formatNumber(summary.attended_visits)],
@@ -127,7 +81,7 @@ function SummaryPanel({ title, summary, continuity, t }) {
         [t("clients.lateCancelRate"), formatPercent(summary.late_cancel_rate)],
         [t("clients.noShows"), formatNumber(summary.no_shows)],
         [t("clients.lateCancels"), formatNumber(summary.late_cancels)],
-        [t("clients.totalSpending"), formatMoney(summary.total_spending, t("common.restricted"))],
+        ...(canViewMoney ? [[t("clients.totalSpending"), formatMoney(summary.total_spending, "—")]] : []),
     ];
     const continuityCards = continuity ? [
         [t("clients.totalMembershipMonths"), formatNumber(continuity.total_membership_months)],
@@ -147,6 +101,9 @@ function SummaryPanel({ title, summary, continuity, t }) {
     return (
         <Paper style={{ padding: "18px", display: "grid", gap: "16px" }}>
             <h2 style={{ margin: 0 }}>{title}</h2>
+            {summary.health_labels?.length>0 && <Stack direction="row" flexWrap="wrap" gap={1}>
+                {summary.health_labels.map(label=><Chip key={label.key} size="small" color={healthChipColor(label.key)} label={healthLabel(label,t)} title={healthRule(label,t)} />)}
+            </Stack>}
             <div style={{
                 display: "grid",
                 gap: "10px",
@@ -176,500 +133,132 @@ function SummaryPanel({ title, summary, continuity, t }) {
 }
 
 
-const historyTypeLabel = (value, t) => ({
-    attendance: t("clients.history.attendance"),
-    purchase: t("clients.history.purchases"),
-    membership: t("clients.history.membership"),
-}[value] || value);
 
-
-const outcomeLabel = (value, t) => ({
-    attended: t("clients.history.attended"),
-    no_show: t("clients.history.noShow"),
-    late_cancel: t("clients.history.lateCancel"),
-}[value] || value);
-
-
-const historyDetail = (row, t) => {
-    if (row.type === "attendance") {
-        return [row.pricing_option, row.staff].filter(Boolean).join(" | ") || "N/A";
-    }
-    if (row.type === "purchase") {
-        return [row.item, ...(row.sale_numbers || [])].filter(Boolean).join(" | ") || "N/A";
-    }
-    return [statusLabel(row.status, t), row.service].filter(Boolean).join(" | ");
-};
-
-
-function ClientHistory({ clientId, token, backendUrl, authHeaders, t, scope }) {
-    const [historyType, setHistoryType] = useState("attendance");
-    const [rows, setRows] = useState([]);
-    const [count, setCount] = useState(0);
-    const [page, setPage] = useState(0);
-    const [rowsPerPage, setRowsPerPage] = useState(10);
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState("");
-
-    const fetchHistory = useCallback(async () => {
-        if (!token || !clientId) return;
-        setLoading(true);
-        setError("");
-        const params = new URLSearchParams({
-            type: historyType,
-            page: String(page + 1),
-            page_size: String(rowsPerPage),
-            site: scope?.site || "",
-            studio: scope?.studio || "",
-        });
-        try {
-            const response = await axios.get(
-                `${backendUrl}/api/data/analytics/clients/${clientId}/history/?${params.toString()}`,
-                authHeaders,
-            );
-            setRows(response.data.results || []);
-            setCount(response.data.count || 0);
-        } catch (err) {
-            setError(err.response?.data?.detail || t("clients.history.loadError"));
-        } finally {
-            setLoading(false);
-        }
-    }, [token, clientId, historyType, page, rowsPerPage, backendUrl, authHeaders, t, scope?.site, scope?.studio]);
-
-    useEffect(() => {
-        fetchHistory();
-    }, [fetchHistory]);
-
-    const changeType = (event, value) => {
-        setHistoryType(value);
-        setPage(0);
-    };
-
-    const historyTabs = [
-        ["attendance", "clients.history.attendance"],
-        ["purchases", "clients.history.purchases"],
-        ["membership", "clients.history.membership"],
-        ["timeline", "clients.history.timeline"],
-    ];
-
-    return (
-        <Paper style={{ overflow: "hidden" }}>
-            <div style={{ padding: "18px 18px 0" }}>
-                <h2 style={{ margin: 0 }}>{t("clients.history.title")}</h2>
-            </div>
-            <Tabs
-                value={historyType}
-                onChange={changeType}
-                variant="scrollable"
-                scrollButtons="auto"
-                style={{ padding: "0 10px" }}
-            >
-                {historyTabs.map(([value, key]) => (
-                    <Tab key={value} value={value} label={t(key)} />
-                ))}
-            </Tabs>
-            {error && <Alert severity="error">{error}</Alert>}
-            <TableContainer>
-                <Table size="small">
-                    <TableHead>
-                        <TableRow>
-                            <TableCell>{t("common.date")}</TableCell>
-                            {historyType === "timeline" && (
-                                <TableCell>{t("common.type")}</TableCell>
-                            )}
-                            <TableCell>{t("clients.history.detail")}</TableCell>
-                            <TableCell>{t("common.studio")}</TableCell>
-                            <TableCell>{t("clients.history.result")}</TableCell>
-                            <TableCell align="right">{t("clients.history.amount")}</TableCell>
-                        </TableRow>
-                    </TableHead>
-                    <TableBody>
-                        {!loading && rows.length === 0 && (
-                            <TableRow>
-                                <TableCell colSpan={historyType === "timeline" ? 6 : 5} align="center">
-                                    {t("common.noRecordsFound")}
-                                </TableCell>
-                            </TableRow>
-                        )}
-                        {rows.map((row) => (
-                            <TableRow key={`${row.type}-${row.id}`} hover>
-                                <TableCell>
-                                    <div>{row.date}</div>
-                                    {row.time && <small>{row.time}</small>}
-                                </TableCell>
-                                {historyType === "timeline" && (
-                                    <TableCell>{historyTypeLabel(row.type, t)}</TableCell>
-                                )}
-                                <TableCell>
-                                    <div>{historyDetail(row, t)}</div>
-                                    {row.activation_date && (
-                                        <small>
-                                            {t("clients.activationDate")}: {row.activation_date}
-                                            {" | "}
-                                            {t("clients.expirationDate")}: {row.expiration_date || "N/A"}
-                                        </small>
-                                    )}
-                                </TableCell>
-                                <TableCell>{row.studio || t("common.unknown")}</TableCell>
-                                <TableCell>
-                                    {row.outcome
-                                        ? outcomeLabel(row.outcome, t)
-                                        : row.status
-                                            ? statusLabel(row.status, t)
-                                            : row.track_retention
-                                                ? t("clients.history.tracked")
-                                                : ""}
-                                </TableCell>
-                                <TableCell align="right">
-                                    {row.amount !== undefined
-                                        ? formatMoney(row.amount, t("common.restricted"))
-                                        : row.revenue !== undefined
-                                            ? formatMoney(row.revenue, t("common.restricted"))
-                                            : ""}
-                                </TableCell>
-                            </TableRow>
-                        ))}
-                    </TableBody>
-                </Table>
-            </TableContainer>
-            <TablePagination
-                component="div"
-                count={count}
-                page={page}
-                rowsPerPage={rowsPerPage}
-                onPageChange={(event, value) => setPage(value)}
-                onRowsPerPageChange={(event) => {
-                    setRowsPerPage(Number(event.target.value));
-                    setPage(0);
-                }}
-                rowsPerPageOptions={[10, 25, 50, 100]}
-            />
-        </Paper>
-    );
+function useScopedPayload(url,token,context,enabled) {
+    const [payload,setPayload]=useState(null),[error,setError]=useState(null),[retry,setRetry]=useState(0);
+    const key=JSON.stringify([url,context]);
+    useEffect(()=>{
+        if(!enabled || !token) return;
+        const controller=new AbortController();let active=true;setError(null);
+        axios.get(url,{headers:{Authorization:`Token ${token}`},signal:controller.signal})
+            .then(response=>{if(active)setPayload({key,data:response.data});})
+            .catch(err=>{if(active && !axios.isCancel(err))setError({key,status:err.response?.status || 500});});
+        return ()=>{active=false;controller.abort();};
+    },[url,token,key,enabled,retry]);
+    return {data:enabled && payload?.key===key?payload.data:null,error:enabled && error?.key===key?error.status:null,retry:()=>setRetry(n=>n+1)};
 }
 
+function ProfileHistory({clientId,token,base,scope,context,enabled,canViewMoney,t,language}) {
+    const [type,setType]=useState('attendance'),[page,setPage]=useState(0),[size,setSize]=useState(10);
+    const mobile=useMediaQuery('(max-width:899px)');
+    const historyRef=useRef(null);
+    const [historyHeight,setHistoryHeight]=useState(0);
+    const changeTab=(_,value)=>{
+        // Keep the document from collapsing while the next history loads.
+        setHistoryHeight(height=>Math.max(height,historyRef.current?.getBoundingClientRect().height || 0));
+        setType(value);setPage(0);
+    };
+    const params=new URLSearchParams({type,page:String(page+1),page_size:String(size),site:scope.site,studio:scope.studio});
+    const {data,error,retry}=useScopedPayload(`${base}/api/data/analytics/clients/${clientId}/history/?${params}`,token,context,enabled);
+    const rows=data?.results || [];
+    const outcome=row=>row.outcome?t(`clients.history.${{attended:'attended',no_show:'noShow',late_cancel:'lateCancel'}[row.outcome]}`):row.status?statusLabel(row.status,t):row.track_retention?t('clients.history.tracked'):'';
+    const detail=row=>row.type==='attendance' ? row.pricing_option || t('overview.unknownService') : row.type==='purchase' ? row.item || row.service || '—' : row.service || '—';
+    const amount=row=>displayAmount(row.amount ?? row.revenue,null,language,canViewMoney);
+    return <Paper ref={historyRef} variant="outlined" sx={{overflow:'hidden',minHeight:historyHeight,overflowAnchor:'none'}}>
+        <Box sx={{p:2,pb:0}}><Typography variant="h6">{t('clients.history.title')}</Typography><Typography variant="body2" color="text.secondary">{t('profile.historyHelp')}</Typography></Box>
+        <Tabs value={type} onChange={changeTab} variant="scrollable" scrollButtons="auto" allowScrollButtonsMobile aria-label={t('clients.history.title')}>
+            {['attendance','purchases','membership','timeline'].map(value=><Tab key={value} value={value} label={t(`clients.history.${value}`)} />)}
+        </Tabs>
+        {error?<Alert severity="error" action={<Button onClick={retry}>{t('overview.retry')}</Button>}>{t('clients.history.loadError')}</Alert>:!data?<LinearProgress aria-label={t('common.loading')} />:null}
+        {data && !rows.length && <Typography sx={{p:3}}>{t('common.noRecordsFound')}</Typography>}
+        {mobile ? <Stack spacing={1} sx={{p:1.5}}>{rows.map(row=><Paper key={`${row.type}-${row.id}`} variant="outlined" sx={{p:1.5}}>
+            <Stack direction="row" justifyContent="space-between" gap={1}><Typography fontWeight={600}>{displayDate(row.date,language)} {row.time || ''}</Typography><Typography variant="body2">{outcome(row)}</Typography></Stack>
+            <Typography sx={{overflowWrap:'anywhere'}}>{detail(row)}</Typography><Typography variant="body2" color="text.secondary">{row.studio || t('common.unknown')}{row.staff?` · ${row.staff}`:''}</Typography>
+            {row.activation_date && <Typography variant="body2">{t('clients.activationDate')}: {displayDate(row.activation_date,language)} · {t('clients.expirationDate')}: {displayDate(row.expiration_date,language)}</Typography>}
+            {type==='timeline' && <Chip size="small" label={t(`clients.history.${{attendance:'attendance',purchase:'purchases',membership:'membership'}[row.type]}`)} />}
+            {canViewMoney && <Typography>{t('clients.history.amount')}: {amount(row)}</Typography>}
+        </Paper>)}</Stack> : rows.length>0 && <TableContainer><Table size="small">
+            <TableHead><TableRow><TableCell>{t('common.date')}</TableCell>{type==='timeline' && <TableCell>{t('common.type')}</TableCell>}<TableCell>{t('clients.history.detail')}</TableCell><TableCell>{t('common.studio')}</TableCell><TableCell>{t('clients.history.result')}</TableCell>{canViewMoney && <TableCell align="right">{t('clients.history.amount')}</TableCell>}</TableRow></TableHead>
+            <TableBody>{rows.map(row=><TableRow key={`${row.type}-${row.id}`}>
+                <TableCell sx={{whiteSpace:'nowrap'}}>{displayDate(row.date,language)}<Typography variant="caption" display="block">{row.time}</Typography></TableCell>
+                {type==='timeline' && <TableCell>{t(`clients.history.${{attendance:'attendance',purchase:'purchases',membership:'membership'}[row.type]}`)}</TableCell>}
+                <TableCell><Typography variant="body2">{detail(row)}</Typography>{row.staff && <Typography variant="caption">{row.staff}</Typography>}{row.activation_date && <Typography variant="caption" display="block">{t('clients.activationDate')}: {displayDate(row.activation_date,language)} · {t('clients.expirationDate')}: {displayDate(row.expiration_date,language)}</Typography>}</TableCell>
+                <TableCell>{row.studio || t('common.unknown')}</TableCell><TableCell>{outcome(row)}</TableCell>{canViewMoney && <TableCell align="right">{amount(row)}</TableCell>}
+            </TableRow>)}</TableBody>
+        </Table></TableContainer>}
+        {data && <TablePagination component="div" count={data.count} page={Math.max(0,data.page-1)} rowsPerPage={size} rowsPerPageOptions={[10,25,50,100]}
+            onPageChange={(_,value)=>setPage(value)} onRowsPerPageChange={event=>{setSize(Number(event.target.value));setPage(0);}}
+            labelRowsPerPage={t('overview.rowsPerPage')} labelDisplayedRows={({from,to,count})=>`${from}–${to} / ${count}`}
+            sx={{'& .MuiTablePagination-toolbar':{flexWrap:'wrap',px:1},'& .MuiTablePagination-spacer':{display:{xs:'none',sm:'block'}}}} />}
+    </Paper>;
+}
 
 export default function ClientProfile() {
-    const router = useRouter();
-    const token = useFetchToken();
-    const { t } = useI18n();
-    const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
-    const [profile, setProfile] = useState(null);
-    const [filters, setFilters] = useState({
-        period: "lifetime",
-        month: previousMonthValue(),
-    });
-    const [appliedFilters, setAppliedFilters] = useState(filters);
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState("");
-    const [periodOptionsOpen, setPeriodOptionsOpen] = useState(false);
-    const [selectedHealthLabel, setSelectedHealthLabel] = useState(null);
-
-    useEffect(() => {
-        if (!router.isReady) return;
-        const next = {
-            period: firstQueryValue(router.query.period) || "lifetime",
-            month: firstQueryValue(router.query.month) || previousMonthValue(),
-            site: firstQueryValue(router.query.site) || "",
-            studio: firstQueryValue(router.query.studio) || "",
-        };
-        setFilters(next);
-        setAppliedFilters(next);
-    }, [router.isReady, router.query.month, router.query.period, router.query.site, router.query.studio]);
-
-    const authHeaders = useMemo(() => ({
-        headers: { Authorization: `Token ${token}` },
-    }), [token]);
-
-    const fetchProfile = useCallback(async () => {
-        if (!token || !router.query.id) return;
-        setLoading(true);
-        setError("");
-        const params = new URLSearchParams({
-            period: appliedFilters.period,
-            month: appliedFilters.month,
-            site: appliedFilters.site || "",
-            studio: appliedFilters.studio || "",
-        });
-        try {
-            const response = await axios.get(
-                `${backendUrl}/api/data/analytics/clients/${router.query.id}/?${params.toString()}`,
-                authHeaders,
-            );
-            setProfile(response.data);
-        } catch (err) {
-            setError(err.response?.data?.detail || t("clients.profileLoadError"));
-        } finally {
-            setLoading(false);
+    const router=useRouter(),token=useFetchToken(),access=useAccess();
+    const {t,language}=useI18n();const base=process.env.NEXT_PUBLIC_BACKEND_URL;
+    const [fallback]=useState(lastCompletedMonth),[monthInput,setMonthInput]=useState(fallback),[metricsOpen,setMetricsOpen]=useState(false);
+    const query=router.asPath?.split('?')[1] || '';
+    const view=useMemo(()=>profileFilters(query,access,fallback),[query,access,fallback]);
+    const canView=Boolean(access.capabilities?.can_view_client_profiles),canViewMoney=Boolean(access.capabilities?.can_view_money);
+    const context=JSON.stringify([access.user?.id,access.location_scope,canViewMoney]);
+    const hasLocations=Boolean(access.location_scope?.has_global_access || access.location_scope?.explicit_site_ids?.length || access.location_scope?.selected_studio_ids?.length);
+    const enabled=Boolean(router.isReady && token && canView && hasLocations);
+    const params=new URLSearchParams(view),clientId=router.query.id;
+    const {data:profile,error,retry}=useScopedPayload(`${base}/api/data/analytics/clients/${clientId}/?${params}`,token,context,enabled && Boolean(clientId));
+    const options=locationOptions(access),studios=view.site?options.studios.filter(s=>String(s.site_id)===view.site):options.studios;
+    const returnTo=profileReturn(new URLSearchParams(query).get('return_to'));
+    useEffect(()=>setMonthInput(view.month),[view.month]);
+    useEffect(()=>{
+        if(!enabled) return;
+        const current=new URLSearchParams(query);
+        if(['period','month','site','studio'].some(key=>(current.get(key)||'')!==view[key])) {
+            router.replace({pathname:'/clients/[id]',query:{id:clientId,...view,return_to:returnTo}},undefined,{shallow:true});
         }
-    }, [token, router.query.id, backendUrl, authHeaders, appliedFilters, t]);
-
-    useEffect(() => {
-        fetchProfile();
-    }, [fetchProfile]);
-
-    const applyFilters = (next = filters) => {
-        setAppliedFilters(next);
-        router.replace({
-            pathname: "/clients/[id]",
-            query: {
-                id: router.query.id,
-                period: next.period,
-                month: next.month,
-                ...(next.site ? {site: next.site} : {}),
-                ...(next.studio ? {studio: next.studio} : {}),
-                ...(router.query.return_to
-                    ? { return_to: firstQueryValue(router.query.return_to) }
-                    : {}),
-            },
-        }, undefined, { shallow: true });
-    };
-
-    const changeMonth = (amount) => {
-        const next = { ...filters, month: addMonths(filters.month, amount) };
-        setFilters(next);
-        applyFilters(next);
-    };
-
-    const membership = profile?.current_membership;
-    const contact = [profile?.client?.email, profile?.client?.phone].filter(Boolean).join(" | ");
-    const returnToValue = firstQueryValue(router.query.return_to);
-    const validReturnTo = typeof returnToValue === "string" && (
-        returnToValue.startsWith("/clients")
-        || returnToValue.startsWith("/dashboard/top-clients")
-    );
-    const returnTo = validReturnTo ? returnToValue : "/clients";
-    const returnLabel = returnTo.startsWith("/dashboard/top-clients")
-        ? t("clients.backToTopClients")
-        : returnTo.startsWith("/clients/directory") ? t("clients.backToDirectory") : t("overview.backOverview");
-
-    return (
-        <MainPage>
-            <Head>
-                <title>Beness Analytics | {profile?.client?.name || t("clients.title")}</title>
-            </Head>
-            <div className={styles.container}>
-                <Button startIcon={<ArrowBackIcon />} onClick={() => router.push(returnTo)}>
-                    {returnLabel}
-                </Button>
-                <div className={styles.titleContainer}>
-                    <div>
-                        <h1 className={styles.title} style={{ marginBottom: "4px" }}>
-                            {profile?.client?.name || t("clients.title")}
-                        </h1>
-                        {profile && (
-                            <div style={{
-                                display: "flex",
-                                flexWrap: "wrap",
-                                gap: "6px",
-                                margin: "6px 0",
-                            }}>
-                                {profile.health_labels?.length ? (
-                                    profile.health_labels.map((label) => (
-                                        <Chip
-                                            key={label.key}
-                                            size="small"
-                                            color={healthChipColor(label.key)}
-                                            label={healthLabel(label, t)}
-                                            onClick={() => setSelectedHealthLabel(label)}
-                                            title={healthRule(label, t)}
-                                        />
-                                    ))
-                                ) : (
-                                    <Chip
-                                        size="small"
-                                        label={t("clients.health.none")}
-                                    />
-                                )}
-                            </div>
-                        )}
-                        {profile?.client && (
-                            <div style={{ color: "#666" }}>
-                                {profile.client.site} | {profile.client.mindbody_id || "N/A"} |{" "}
-                                {contact || t("clients.contactUnavailable")}
-                            </div>
-                        )}
-                    </div>
-                </div>
-
-                <div style={{ width: "95%", display: "grid", gap: "16px" }}>
-                    {error && <Alert severity="error">{error}</Alert>}
-                    {profile?.streak_as_of_week && (
-                        <div style={{ color: "#666", fontSize: "13px" }}>
-                            {t("clients.streakAsOf")}: <strong>{profile.streak_as_of_week}</strong>
-                        </div>
-                    )}
-                    <div>
-                        <Button
-                            variant="outlined"
-                            size="small"
-                            onClick={() => setPeriodOptionsOpen((open) => !open)}
-                        >
-                            {periodOptionsOpen
-                                ? t("clients.hidePeriodOptions")
-                                : `${t("clients.analysisPeriod")}: ${t(
-                                    filters.period === "lifetime"
-                                        ? "common.lifetime"
-                                        : `clients.period.${{
-                                            month: "month",
-                                            last_3_months: "last3",
-                                            last_6_months: "last6",
-                                            last_12_months: "last12",
-                                        }[filters.period]}`,
-                                )}`}
-                        </Button>
-                    </div>
-                    {periodOptionsOpen && (
-                        <Paper style={{ padding: "18px", display: "grid", gap: "14px" }}>
-                            <div style={{
-                                display: "grid",
-                                gap: "12px",
-                                gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))",
-                            }}>
-                                <TextField
-                                    select
-                                    size="small"
-                                    label={t("clients.analysisPeriod")}
-                                    value={filters.period}
-                                    onChange={(event) => setFilters((current) => ({
-                                        ...current,
-                                        period: event.target.value,
-                                    }))}
-                                >
-                                    <MenuItem value="lifetime">{t("common.lifetime")}</MenuItem>
-                                    <MenuItem value="month">{t("clients.period.month")}</MenuItem>
-                                    <MenuItem value="last_3_months">{t("clients.period.last3")}</MenuItem>
-                                    <MenuItem value="last_6_months">{t("clients.period.last6")}</MenuItem>
-                                    <MenuItem value="last_12_months">{t("clients.period.last12")}</MenuItem>
-                                </TextField>
-                                {filters.period !== "lifetime" && (
-                                    <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
-                                        <IconButton size="small" onClick={() => changeMonth(-1)}>
-                                            <ArrowBackIosNewIcon fontSize="small" />
-                                        </IconButton>
-                                        <TextField
-                                            type="month"
-                                            size="small"
-                                            label={t("clients.period.endMonth")}
-                                            value={filters.month}
-                                            onChange={(event) => setFilters((current) => ({
-                                                ...current,
-                                                month: event.target.value,
-                                            }))}
-                                            InputLabelProps={{ shrink: true }}
-                                            fullWidth
-                                        />
-                                        <IconButton size="small" onClick={() => changeMonth(1)}>
-                                            <ArrowForwardIosIcon fontSize="small" />
-                                        </IconButton>
-                                    </div>
-                                )}
-                            </div>
-                            <div>
-                                <Button variant="contained" onClick={() => applyFilters()} disabled={loading}>
-                                    {loading ? t("common.loading") : t("common.apply")}
-                                </Button>
-                            </div>
-                        </Paper>
-                    )}
-
-                    <Paper style={{ padding: "18px", display: "grid", gap: "12px" }}>
-                        <h2 style={{ margin: 0 }}>{t("clients.currentMembership")}</h2>
-                        {!membership ? (
-                            <div style={{ color: "#666" }}>{t("clients.noMembershipStatus")}</div>
-                        ) : (
-                            <div style={{
-                                display: "grid",
-                                gap: "12px",
-                                gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))",
-                            }}>
-                                <Paper variant="outlined" style={{ padding: "14px", minHeight: "76px" }}>
-                                    <div style={{ color: "#666", fontSize: "13px", marginBottom: "7px" }}>
-                                        {t("common.status")}
-                                    </div>
-                                    <div style={{ fontSize: "20px", fontWeight: 700, lineHeight: 1.25 }}>
-                                        {statusLabel(membership.status, t)}
-                                    </div>
-                                    <div style={{ color: "#666", fontSize: "12px", marginTop: "4px" }}>
-                                        {t("clients.membershipAsOf")}: {formatDate(membership.month)}
-                                    </div>
-                                </Paper>
-                                <MetricCard
-                                    label={t("common.studio")}
-                                    value={membership.studio || t("common.unknown")}
-                                />
-                                <MetricCard
-                                    label={t("clients.membershipService")}
-                                    value={membership.service || "N/A"}
-                                />
-                                <MetricCard
-                                    label={t("clients.saleDate")}
-                                    value={formatDate(membership.sale_date)}
-                                />
-                                <MetricCard
-                                    label={t("clients.activationDate")}
-                                    value={formatDate(membership.activation_date)}
-                                />
-                                <MetricCard
-                                    label={t("clients.expirationDate")}
-                                    value={formatDate(membership.expiration_date)}
-                                />
-                            </div>
-                        )}
-                    </Paper>
-
-                    <SummaryPanel
-                        title={t("clients.selectedPeriod")}
-                        summary={profile?.selected_period}
-                        continuity={profile?.selected_period_membership_continuity}
-                        t={t}
-                    />
-                    {profile?.period?.mode !== "lifetime" && (
-                        <SummaryPanel
-                            title={t("clients.lifetimeSummary")}
-                            summary={profile?.lifetime}
-                            continuity={profile?.lifetime_membership_continuity}
-                            t={t}
-                        />
-                    )}
-                    <ClientHistory
-                        scope={appliedFilters}
-                        clientId={router.query.id}
-                        token={token}
-                        backendUrl={backendUrl}
-                        authHeaders={authHeaders}
-                        t={t}
-                    />
-                </div>
-            </div>
-            <Dialog
-                open={Boolean(selectedHealthLabel)}
-                onClose={() => setSelectedHealthLabel(null)}
-                fullWidth
-                maxWidth="sm"
-            >
-                <DialogTitle>
-                    {selectedHealthLabel
-                        ? healthLabel(selectedHealthLabel, t)
-                        : t("clients.health.title")}
-                </DialogTitle>
-                <DialogContent>
-                    {selectedHealthLabel ? (
-                        <div>
-                            <Chip
-                                size="small"
-                                color={healthChipColor(selectedHealthLabel.key)}
-                                label={healthLabel(selectedHealthLabel, t)}
-                                style={{ marginBottom: "10px" }}
-                            />
-                            <div style={{ color: "#666", fontSize: "14px" }}>
-                                {healthRule(selectedHealthLabel, t)}
-                            </div>
-                        </div>
-                    ) : (
-                        <div style={{ color: "#666" }}>{t("clients.health.none")}</div>
-                    )}
-                </DialogContent>
-            </Dialog>
-        </MainPage>
-    );
+    },[enabled,query,view,clientId,returnTo,router]);
+    const commit=patch=>router.push({pathname:'/clients/[id]',query:{id:clientId,...view,...patch,return_to:returnTo}},undefined,{shallow:true,scroll:false});
+    const diagnostics=showClientDiagnostics();
+    const monthly=profile?.monthly_detail,membership=monthly?.membership?.source_purchase,latest=profile?.current_membership;
+    const warnings=visibleClientWarnings(monthly?.evidence_warnings,diagnostics);
+    const periodLabel=value=>t(value==='lifetime'?'common.lifetime':`clients.period.${{month:'month',last_3_months:'last3',last_6_months:'last6',last_12_months:'last12'}[value]}`);
+    return <MainPage><Head><title>{profile?.client.name || t('clients.title')} | Beness Analytics</title></Head>
+        <Box sx={{p:{xs:1.5,sm:3},maxWidth:1600,mx:'auto',boxSizing:'border-box',width:'100%'}}><Stack spacing={2}>
+            <Box><Button startIcon={<ArrowBackIcon />} onClick={()=>router.push(returnTo)}>{t(returnTo.startsWith('/dashboard/top-clients')?'clients.backToTopClients':returnTo.startsWith('/clients/directory')?'clients.backToDirectory':'overview.backOverview')}</Button></Box>
+            <Box><Typography component="h1" variant="h4" fontWeight={700}>{profile?.client.name || t('clients.title')}</Typography>{profile && <Typography color="text.secondary" sx={{overflowWrap:'anywhere'}}>{profile.client.site} · {profile.client.mindbody_id || '—'}<br />{[profile.client.email,profile.client.phone].filter(Boolean).join(' · ') || t('clients.contactUnavailable')}</Typography>}</Box>
+            {diagnostics && <Alert severity="info">{t('profile.scopeHelp')}</Alert>}
+            <Paper variant="outlined" sx={{p:2,display:'grid',gap:1.5,gridTemplateColumns:{xs:'1fr',md:'repeat(3,minmax(0,1fr))'}}}>
+                <Stack direction="row" alignItems="center" gap={0.5}>
+                    <IconButton aria-label={t('overview.previousMonth')} disabled={view.month==='1900-01'} onClick={()=>commit({month:moveMonth(view.month,-1)})}><ChevronLeftIcon /></IconButton>
+                    <TextField fullWidth size="small" type="month" label={t('overview.month')} value={monthInput} InputLabelProps={{shrink:true}} inputProps={{min:'1900-01',max:'2100-12'}} onChange={event=>{setMonthInput(event.target.value);if(validMonth(event.target.value))commit({month:event.target.value});}} onBlur={()=>{if(!validMonth(monthInput))setMonthInput(view.month);}} />
+                    <IconButton aria-label={t('overview.nextMonth')} disabled={view.month==='2100-12'} onClick={()=>commit({month:moveMonth(view.month,1)})}><ChevronRightIcon /></IconButton>
+                </Stack>
+                {options.sites.length>1 && <TextField select size="small" label={t('overview.site')} value={view.site} onChange={event=>commit({site:event.target.value,studio:''})}><MenuItem value="">{t('overview.allSites')}</MenuItem>{options.sites.map(site=><MenuItem key={site.id} value={String(site.id)}>{site.name}</MenuItem>)}</TextField>}
+                <TextField select size="small" label={t('overview.studio')} disabled={options.studios.length===1} value={view.studio} onChange={event=>commit({studio:event.target.value})}>{options.studios.length!==1 && <MenuItem value="">{t('overview.allStudios')}</MenuItem>}{studios.map(studio=><MenuItem key={studio.id} value={String(studio.id)}>{studio.name}</MenuItem>)}</TextField>
+                <TextField select size="small" label={t('clients.analysisPeriod')} value={view.period} onChange={event=>commit({period:event.target.value})}>{PROFILE_PERIODS.map(value=><MenuItem key={value} value={value}>{periodLabel(value)}</MenuItem>)}</TextField>
+            </Paper>
+            {!canView && access.location_scope && <Alert severity="error">{t('overview.accessError')}</Alert>}
+            {canView && !hasLocations && access.location_scope && <Alert severity="info">{t('overview.noScope')}</Alert>}
+            {error && <Alert severity="error" action={<Button onClick={retry}>{t('overview.retry')}</Button>}>{t(error===404?'profile.notFound':error===403?'overview.accessError':'clients.profileLoadError')}</Alert>}
+            {enabled && !profile && !error && <LinearProgress aria-label={t('common.loading')} />}
+            {profile && <>
+                {diagnostics && !profile.metrics_available && <Alert severity="info">{t('profile.noMetrics')}</Alert>}
+                <Paper variant="outlined" sx={{p:2}}><Stack spacing={1.5}>
+                    <Typography variant="h6">{t('profile.monthlySituation')} · {displayMonth(view.month,language)}</Typography>
+                    {monthly && <Stack direction="row" flexWrap="wrap" gap={1}><Chip color={categoryColor(monthly.category)} label={t(`overview.category.${monthly.category}`)} />{monthly.is_provisional && <Chip variant="outlined" label={t('overview.provisional')} />}</Stack>}
+                    {monthly?.membership_status==='not_renewed' && <Typography>{t('overview.notRenewedActivity')}: {t(`overview.activity.${monthly.membership.not_renewed_activity.status || 'unknown'}`)}</Typography>}
+                    {membership && <Box><Typography fontWeight={600}>{membership.service}</Typography><Typography variant="body2">{t('clients.saleDate')}: {displayDate(membership.date,language)} · {t('clients.activationDate')}: {displayDate(membership.activation_date,language)} · {t('clients.expirationDate')}: {displayDate(membership.expiration_date,language)}</Typography>{canViewMoney && <Typography>{displayAmount(membership.amount,monthly.selected_month.currency,language,true)}</Typography>}</Box>}
+                    {monthly?.trial.attended_count>0 && <Typography>{t('overview.firstTrial')}: {displayDate(monthly.trial.first_attended_date,language)}</Typography>}
+                    {warnings.length>0 && <Alert severity="warning">{warnings.map(key=>t(`overview.warning.${key}`)).join(' ')}</Alert>}
+                    {monthly && <Stack direction="row" flexWrap="wrap" gap={1}><Chip variant="outlined" label={`${t('overview.visits')}: ${monthly.selected_month.attended_visits}`} /><Chip variant="outlined" label={`${t('overview.purchases')}: ${monthly.selected_month.service_purchase_rows}`} /></Stack>}
+                </Stack></Paper>
+                <Paper variant="outlined" sx={{p:2}}><Typography variant="h6">{t('profile.latestMembership')}</Typography><Typography variant="body2" color="text.secondary">{t('profile.latestMembershipHelp')}</Typography>{latest?<Stack spacing={0.5} sx={{mt:1}}><Typography fontWeight={600}>{latest.service || '—'}</Typography><Typography>{statusLabel(latest.status,t)} · {displayDate(latest.month,language)} · {latest.studio || '—'}</Typography><Typography variant="body2">{t('clients.saleDate')}: {displayDate(latest.sale_date,language)} · {t('clients.activationDate')}: {displayDate(latest.activation_date,language)} · {t('clients.expirationDate')}: {displayDate(latest.expiration_date,language)}</Typography>{canViewMoney && <Typography>{displayAmount(latest.amount,monthly?.selected_month.currency,language,true)}</Typography>}</Stack>:<Typography sx={{mt:1}}>{t('clients.noMembershipStatus')}</Typography>}</Paper>
+                <ProfileHistory key={`${clientId}-${view.site}-${view.studio}-${context}`} {...{clientId,token,base,context,enabled,canViewMoney,t,language}} scope={view} />
+                {profile.metrics_available && <Box><Button variant="outlined" onClick={()=>setMetricsOpen(value=>!value)} aria-expanded={metricsOpen} aria-controls="client-analytics-summary">{t(metricsOpen?'profile.hideMetrics':'profile.showMetrics')}</Button></Box>}
+                {profile.metrics_available && metricsOpen && <Stack spacing={2} id="client-analytics-summary">
+                    {profile.streak_as_of_week && <Typography variant="caption">{t('clients.streakAsOf')}: {profile.streak_as_of_week}</Typography>}
+                    <SummaryPanel title={`${t('clients.selectedPeriod')} · ${periodLabel(view.period)}`} summary={profile.selected_period} continuity={profile.selected_period_membership_continuity} {...{t,canViewMoney}} />
+                    {view.period!=='lifetime' && <SummaryPanel title={t('clients.lifetimeSummary')} summary={profile.lifetime} continuity={profile.lifetime_membership_continuity} {...{t,canViewMoney}} />}
+                </Stack>}
+            </>}
+        </Stack></Box>
+    </MainPage>;
 }
