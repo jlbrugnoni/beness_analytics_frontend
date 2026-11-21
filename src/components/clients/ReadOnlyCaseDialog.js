@@ -1,3 +1,4 @@
+import CaseComparison from './CaseComparison';
 import CaseClosure from './CaseClosure';
 import CaseAssignment from './CaseAssignment';
 import ContactRecordForm from './ContactRecordForm';
@@ -5,7 +6,7 @@ import ContactHistory,{actualTime} from './ContactHistory';
 import {useEffect,useRef,useState} from 'react';
 import axios from 'axios';
 import {Alert,Box,Button,Chip,Dialog,DialogActions,DialogContent,DialogTitle,LinearProgress,Paper,Stack,Tab,Tabs,Typography,useMediaQuery} from '@mui/material';
-import {displayAmount,displayDate,displayMonth} from '@/constants/clientOverview.mjs';
+import {displayAmount,displayDate} from '@/constants/clientOverview.mjs';
 import {caseScopeQuery,contactTime} from '@/constants/clientFollowup.mjs';
 import {contactLinks} from '@/constants/contactWorkspace.mjs';
 import {ContactRestriction} from './ClientFollowup';
@@ -15,10 +16,9 @@ function Evidence({workspace,t,language}) {
     const [tab,setTab]=useState('purchases'),data=workspace.current;
     if(!data)return null;
     return <Stack spacing={1.5}>
-        <Typography variant="h6">{t('contact.current')} · {displayMonth(data.month,language)}</Typography>
-        <Box><Chip size="small" label={t(`overview.category.${data.category}`)} />{data.provisional && <Chip size="small" sx={{ml:1}} label={t('overview.provisional')} variant="outlined" />}</Box>
-        <Typography variant="body2" color="text.secondary">{t('contact.evidenceHelp')}</Typography>
-        <Tabs value={tab} onChange={(_,value)=>setTab(value)} variant="scrollable" scrollButtons="auto" aria-label={t('contact.current')}>
+        <Typography variant="h6">{t('comparison.evidenceTitle')}</Typography>
+        <Typography variant="body2" color="text.secondary">{t('comparison.evidenceScope')}</Typography>
+        <Tabs value={tab} onChange={(_,value)=>setTab(value)} variant="scrollable" scrollButtons="auto" aria-label={t('comparison.evidenceTitle')}>
             <Tab value="purchases" label={t('contact.purchases')} /><Tab value="attendance" label={t('contact.attendance')} />
         </Tabs>
         <Box sx={{minHeight:180}}>
@@ -72,15 +72,17 @@ export default function ReadOnlyCaseDialog({caseId,open,onClose,scope,context,to
                         {data.closure_outcome && <Fact label={t('crm.closure')}>{t(`crm.closure.${data.closure_outcome}`)}</Fact>}
                         {data.closed_at && <Fact label={t('close.closedAt')}>{actualTime(data.closed_at,workspace.timezone,language)}</Fact>}
                         {data.review_date && <Fact label={t('crm.reviewDate')}>{displayDate(data.review_date,language)}</Fact>}
-                        {data.opening_context_available?<><Fact label={t('crm.reason')}>{t(`crm.reason.${data.primary_reason}`)}</Fact><Fact label={t('crm.openingMonth')}>{displayMonth(data.opening_month,language)}</Fact></>:<Typography>{t('crm.contextHidden')}</Typography>}
                     </Box>
                     {workspace.opening_note && <Fact label={t('contact.openingNote')}>{workspace.opening_note}</Fact>}
+                    {(links.tel || links.whatsapp || links.email) && <Box>
                     <Stack direction="row" gap={1} flexWrap="wrap">
                         {links.tel && <Button component="a" href={workspace.permissions.can_outbound?links.tel:undefined} disabled={!workspace.permissions.can_outbound}>{t('contact.call')}</Button>}
                         {links.whatsapp && <Button component="a" href={workspace.permissions.can_outbound?links.whatsapp:undefined} target="_blank" rel="noopener noreferrer" disabled={!workspace.permissions.can_outbound}>{t('contact.whatsapp')}</Button>}
                         {links.email && <Button component="a" href={workspace.permissions.can_outbound?links.email:undefined} disabled={!workspace.permissions.can_outbound}>{t('contact.emailAction')}</Button>}
                     </Stack>
                     <Typography variant="caption" color="text.secondary">{t('contact.shortcutHelp')}</Typography>
+                    </Box>}
+                    <CaseComparison {...{workspace,t,language}} />
                     <CaseClosure key={`${key}:${retry}`} {...{workspace,actorId,query,token,base,t,language}} onBusy={setBusy} onRefresh={refresh} onSaved={result=>{draftCache.current=null;setTab('situation');updated(result);}} />
                     <Evidence key={key} {...{workspace,t,language}} />
                 </Stack></Box>
