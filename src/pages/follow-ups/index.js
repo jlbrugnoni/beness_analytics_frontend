@@ -22,7 +22,7 @@ export default function FollowupBoard() {
     const canRead=Boolean(access.capabilities?.can_view_followup_cases),canAll=Boolean(access.capabilities?.can_view_other_cases);
     const query=router.asPath?.split('?')[1] || '';
     const view=useMemo(()=>parseBoardQuery(query,access),[query,access]);
-    const [search,setSearch]=useState(view.search),[epoch,setEpoch]=useState(0),[selection,setSelection]=useState(null),[notice,setNotice]=useState(false);
+    const [search,setSearch]=useState(view.search),[epoch,setEpoch]=useState(0),[selection,setSelection]=useState(null),[notice,setNotice]=useState(null);
     const openings=useRef(0);
     const ready=Boolean(router.isReady && token && access.location_scope && canRead);
     const options=locationOptions(access),hasLocations=Boolean(access.location_scope?.has_global_access || options.studios.length);
@@ -111,7 +111,7 @@ export default function FollowupBoard() {
         </Stack></Box>
         <ReadOnlyCaseDialog caseId={selected?.id} open={Boolean(selected)} onClose={()=>setSelection(null)} scope={view} actorId={access.user?.id}
             context={`${identity}:${selected?.version || 0}`} {...{token,base,t,language}}
-            onUpdated={result=>{refresh();setNotice(true);if(!result.can_open)setSelection(null);}} />
-        <Snackbar open={notice} autoHideDuration={5000} onClose={()=>setNotice(false)}><Alert severity="success" onClose={()=>setNotice(false)}>{t('board.updated')}</Alert></Snackbar>
+            onUpdated={result=>{refresh();setNotice(result.state==='recorded'?'contact':'assignment');if(!result.can_open)setSelection(null);}} />
+        <Snackbar open={Boolean(notice)} autoHideDuration={5000} onClose={()=>setNotice(null)}><Alert severity="success" onClose={()=>setNotice(null)}>{t(notice==='contact'?'contact.saved':'board.updated')}</Alert></Snackbar>
     </MainPage>;
 }

@@ -1,49 +1,89 @@
 import CaseAssignment from './CaseAssignment';
-import {useEffect,useState} from 'react';
+import ContactRecordForm from './ContactRecordForm';
+import ContactHistory from './ContactHistory';
+import {useEffect,useRef,useState} from 'react';
 import axios from 'axios';
-import {Alert,Box,Button,Chip,Dialog,DialogActions,DialogContent,DialogTitle,LinearProgress,Stack,Typography,useMediaQuery} from '@mui/material';
-import {displayDate,displayMonth} from '@/constants/clientOverview.mjs';
+import {Alert,Box,Button,Chip,Dialog,DialogActions,DialogContent,DialogTitle,LinearProgress,Paper,Stack,Tab,Tabs,Typography,useMediaQuery} from '@mui/material';
+import {displayAmount,displayDate,displayMonth} from '@/constants/clientOverview.mjs';
 import {caseScopeQuery,contactTime} from '@/constants/clientFollowup.mjs';
+import {contactLinks} from '@/constants/contactWorkspace.mjs';
 import {ContactRestriction} from './ClientFollowup';
 
-function Fact({label,children}) {
-    return <Box><Typography variant="caption" color="text.secondary">{label}</Typography><Typography sx={{overflowWrap:'anywhere'}}>{children}</Typography></Box>;
+function Fact({label,children}) {return <Box><Typography variant="caption" color="text.secondary">{label}</Typography><Typography component="div" sx={{overflowWrap:'anywhere'}}>{children || '—'}</Typography></Box>;}
+function Evidence({workspace,t,language}) {
+    const [tab,setTab]=useState('purchases'),data=workspace.current;
+    if(!data)return null;
+    return <Stack spacing={1.5}>
+        <Typography variant="h6">{t('contact.current')} · {displayMonth(data.month,language)}</Typography>
+        <Box><Chip size="small" label={t(`overview.category.${data.category}`)} />{data.provisional && <Chip size="small" sx={{ml:1}} label={t('overview.provisional')} variant="outlined" />}</Box>
+        <Typography variant="body2" color="text.secondary">{t('contact.evidenceHelp')}</Typography>
+        <Tabs value={tab} onChange={(_,value)=>setTab(value)} variant="scrollable" scrollButtons="auto" aria-label={t('contact.current')}>
+            <Tab value="purchases" label={t('contact.purchases')} /><Tab value="attendance" label={t('contact.attendance')} />
+        </Tabs>
+        <Box sx={{minHeight:180}}>
+            {tab==='purchases'?<Stack spacing={1}>{data.purchases.length?data.purchases.map(item=><Paper variant="outlined" key={item.id} sx={{p:1.5}}>
+                <Typography fontWeight={600}>{item.service}</Typography><Typography variant="body2">{displayDate(item.date,language)}</Typography>
+                <Typography variant="caption" color="text.secondary">{t('overview.activation')}: {displayDate(item.activation_date,language)} · {t('overview.expiry')}: {displayDate(item.expiration_date,language)}</Typography>
+                {workspace.can_view_money && <Typography variant="body2">{displayAmount(item.amount,data.currency,language,true)}</Typography>}
+            </Paper>):<Typography color="text.secondary">{t('overview.noPurchase')}</Typography>}</Stack>:
+                <Stack spacing={1}>{data.attendance.length?data.attendance.map(item=><Paper variant="outlined" key={item.id} sx={{p:1.5}}>
+                    <Typography variant="body2">{displayDate(item.date,language)} · {item.time || '—'}</Typography><Typography>{item.service || '—'}</Typography><Typography variant="caption" color="text.secondary">{item.studio}</Typography>
+                </Paper>):<Typography color="text.secondary">{t('contact.noAttendance')}</Typography>}</Stack>}
+        </Box>
+    </Stack>;
 }
 export default function ReadOnlyCaseDialog({caseId,open,onClose,scope,context,token,base,t,language,actorId,onUpdated}) {
-    const [payload,setPayload]=useState(null),[error,setError]=useState(null),[retry,setRetry]=useState(0);
-    const mobile=useMediaQuery('(max-width:599px)');
+    const [payload,setPayload]=useState(null),[error,setError]=useState(null),[retry,setRetry]=useState(0),[tab,setTab]=useState('situation'),[busy,setBusy]=useState(false);
+    const body=useRef(null),draftCache=useRef(null),mobile=useMediaQuery('(max-width:599px)');
     const query=caseScopeQuery(scope),key=JSON.stringify([caseId,query,context,token]);
-    const data=open && payload?.key===key?payload.data:null;
+    const workspace=open && payload?.key===key?payload.data:null,data=workspace?.case;
     const failure=open && error?.key===key?error.status:null;
+    useEffect(()=>{setTab('situation');setBusy(false);draftCache.current=null;},[open,key]);
     useEffect(()=>{
         if(!open || !caseId || !token)return;
         let active=true;const controller=new AbortController();setError(null);setPayload(null);
-        axios.get(`${base}/api/crm/cases/${caseId}/?${query}`,{headers:{Authorization:`Token ${token}`},signal:controller.signal})
+        axios.get(`${base}/api/crm/cases/${caseId}/contact-context/?${query}`,{headers:{Authorization:`Token ${token}`},signal:controller.signal})
             .then(response=>{if(active)setPayload({key,data:response.data});})
             .catch(err=>{if(active && !axios.isCancel(err))setError({key,status:err.response?.status || 500});});
         return ()=>{active=false;controller.abort();};
     },[open,caseId,token,base,query,key,retry]);
-    return <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm" fullScreen={mobile} aria-labelledby="followup-summary-title">
+    const refresh=()=>setRetry(n=>n+1);
+    const updated=result=>{refresh();onUpdated?.(result);};
+    const links=workspace?contactLinks(workspace.phone,workspace.email):{};
+    const switchTab=value=>{setTab(value);if(body.current)body.current.scrollTop=0;};
+    return <Dialog open={open} onClose={()=>{if(!busy)onClose();}} fullWidth maxWidth="md" fullScreen={mobile} aria-labelledby="followup-summary-title">
         <DialogTitle id="followup-summary-title" sx={{overflowWrap:'anywhere'}}>{t('crm.summaryTitle')}{data?` · ${data.client.name}`:''}</DialogTitle>
-        <DialogContent dividers>
-            {failure?<Alert severity="error" action={<Button onClick={()=>setRetry(n=>n+1)}>{t('overview.retry')}</Button>}>{t([403,404].includes(failure)?'crm.notFound':'crm.loadError')}</Alert>:!data?<LinearProgress aria-label={t('crm.loading')} />:
-                <Stack spacing={2}>
-
-                    <ContactRestriction active={data.restriction_active} t={t} />
+        {workspace && <Tabs value={tab} onChange={(_,value)=>{if(!busy)switchTab(value);}} variant="scrollable" scrollButtons="auto" allowScrollButtonsMobile aria-label={t('crm.summaryTitle')}>
+            <Tab value="situation" label={t('contact.situation')} disabled={busy} /><Tab value="record" label={t('contact.record')} disabled={busy || !workspace.permissions.can_record} />
+            <Tab value="history" label={t('contact.history')} disabled={busy || !workspace.can_view_history} /><Tab value="assignment" label={t('contact.assignment')} disabled={busy} />
+        </Tabs>}
+        <DialogContent dividers ref={body} sx={{minHeight:320}}>
+            {failure?<Alert severity="error" action={<Button onClick={refresh}>{t('overview.retry')}</Button>}>{t([403,404].includes(failure)?'crm.notFound':'crm.loadError')}</Alert>:!workspace?<LinearProgress aria-label={t('crm.loading')} />:<Stack spacing={2}>
+                <ContactRestriction active={data.restriction_active} t={t} />
+                {workspace.owner_eligible===false && <Alert severity="warning">{t('crm.assign.ownerIneligible')}</Alert>}
+                <Box hidden={tab!=='situation'}><Stack spacing={2}>
                     <Box><Chip label={t(`crm.status.${data.status}`)} color={data.status==='restricted_review'?'warning':'default'} /></Box>
-                    <Fact label={t('crm.owner')}>{data.assigned_to?.name || t('crm.unassigned')}</Fact>
-                    <Fact label={t('crm.studio')}>{data.responsible_studio.name}</Fact>
-                    {data.status==='open' && <Fact label={t('crm.nextContact')}>{data.next_contact?`${displayDate(data.next_contact.date,language)}${contactTime(data.next_contact.time)?` · ${contactTime(data.next_contact.time)}`:''}`:t('crm.notScheduled')}</Fact>}
-                    {data.review_date && <Fact label={t('crm.reviewDate')}>{displayDate(data.review_date,language)}</Fact>}
-                    {data.opening_context_available?<>
-                        <Fact label={t('crm.reason')}>{t(`crm.reason.${data.primary_reason}`)}</Fact>
-                        <Fact label={t('crm.openingMonth')}>{displayMonth(data.opening_month,language)}</Fact>
-                    </>:<Typography variant="body2" color="text.secondary">{t('crm.contextHidden')}</Typography>}
-                    {data.closure_outcome && <Fact label={t('crm.closure')}>{t(`crm.closure.${data.closure_outcome}`)}</Fact>}
-                    <Typography variant="caption" color="text.secondary">{t('crm.currentHelp')}</Typography>
-                    <CaseAssignment key={key} revision={data.revision} {...{caseId,actorId,query,token,base,t}} onRefresh={()=>setRetry(n=>n+1)} onUpdated={result=>{setRetry(n=>n+1);onUpdated?.(result);}} />
-                </Stack>}
+                    <Box sx={{display:'grid',gridTemplateColumns:{xs:'1fr',sm:'1fr 1fr'},gap:2}}>
+                        <Fact label={t('crm.owner')}>{data.assigned_to?.name || t('crm.unassigned')}</Fact><Fact label={t('crm.studio')}>{data.responsible_studio.name}</Fact>
+                        <Fact label={t('contact.phone')}>{workspace.phone}</Fact><Fact label={t('contact.email')}>{workspace.email}</Fact>
+                        {data.status==='open' && <Fact label={t('crm.nextContact')}>{data.next_contact?`${displayDate(data.next_contact.date,language)}${contactTime(data.next_contact.time)?` · ${contactTime(data.next_contact.time)}`:''}`:t('crm.notScheduled')}</Fact>}
+                        {data.review_date && <Fact label={t('crm.reviewDate')}>{displayDate(data.review_date,language)}</Fact>}
+                        {data.opening_context_available?<><Fact label={t('crm.reason')}>{t(`crm.reason.${data.primary_reason}`)}</Fact><Fact label={t('crm.openingMonth')}>{displayMonth(data.opening_month,language)}</Fact></>:<Typography>{t('crm.contextHidden')}</Typography>}
+                    </Box>
+                    {workspace.opening_note && <Fact label={t('contact.openingNote')}>{workspace.opening_note}</Fact>}
+                    <Stack direction="row" gap={1} flexWrap="wrap">
+                        {links.tel && <Button component="a" href={workspace.permissions.can_outbound?links.tel:undefined} disabled={!workspace.permissions.can_outbound}>{t('contact.call')}</Button>}
+                        {links.whatsapp && <Button component="a" href={workspace.permissions.can_outbound?links.whatsapp:undefined} target="_blank" rel="noopener noreferrer" disabled={!workspace.permissions.can_outbound}>{t('contact.whatsapp')}</Button>}
+                        {links.email && <Button component="a" href={workspace.permissions.can_outbound?links.email:undefined} disabled={!workspace.permissions.can_outbound}>{t('contact.emailAction')}</Button>}
+                    </Stack>
+                    <Typography variant="caption" color="text.secondary">{t('contact.shortcutHelp')}</Typography>
+                    <Evidence key={key} {...{workspace,t,language}} />
+                </Stack></Box>
+                <Box hidden={tab!=='record'}><ContactRecordForm key={`${key}:${retry}`} {...{workspace,actorId,query,token,base,t,draftCache}} active={tab==='record'} onBusy={setBusy} onRefresh={refresh} onSaved={result=>{draftCache.current=null;setTab('history');updated(result);}} /></Box>
+                <Box hidden={tab!=='history'}>{workspace.can_view_history?<ContactHistory key={key} {...{caseId,query,token,base,t,language}} zone={workspace.timezone} epoch={retry} active={tab==='history'} />:<Alert severity="info">{t('contact.noHistoryPermission')}</Alert>}</Box>
+                <Box hidden={tab!=='assignment'}><CaseAssignment key={`${key}:${retry}`} revision={data.revision} {...{caseId,actorId,query,token,base,t}} onRefresh={refresh} onUpdated={updated} /></Box>
+            </Stack>}
         </DialogContent>
-        <DialogActions><Button onClick={onClose}>{t('overview.close')}</Button></DialogActions>
+        <DialogActions><Button onClick={onClose} disabled={busy}>{t('overview.close')}</Button></DialogActions>
     </Dialog>;
 }
