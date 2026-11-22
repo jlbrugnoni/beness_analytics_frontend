@@ -1,3 +1,4 @@
+import SourceFreshness from './SourceFreshness';
 import ClientFollowup,{ContactRestriction} from './ClientFollowup';
 import {visibleClientWarnings} from '@/constants/clientNotices.mjs';
 import {useEffect, useState} from 'react';
@@ -21,7 +22,7 @@ function Purchase({purchase, t, language, canViewMoney, currency}) {
     </Box>;
 }
 
-export default function MonthlyClientDetails({row, month, open, onClose, onProfile, canViewMoney, canViewCases, canCreateCases, onCase, onCreate, t, language}) {
+export default function MonthlyClientDetails({row, month, open, onClose, onProfile, canViewMoney, canViewCases, canCreateCases, onCase, onCreate, t, language,freshness,onUpdateSource}) {
     const mobile = useMediaQuery('(max-width: 599px)');
     const [historyTab,setHistoryTab]=useState('purchases');
     useEffect(()=>setHistoryTab('purchases'),[row?.client_id,open]);
@@ -41,7 +42,7 @@ export default function MonthlyClientDetails({row, month, open, onClose, onProfi
             </Stack>
             <Typography variant="body2" color="text.secondary">{row.site} · {row.mindbody_id || '—'}</Typography>
         </DialogTitle>
-        <DialogContent dividers>
+        <DialogContent dividers>{freshness && <SourceFreshness state={freshness} onUpdate={onUpdateSource} {...{t,language}} compact />}
             <Stack spacing={2}>
                 <ContactRestriction active={row.follow_up?.restriction_active} t={t} />
                 <ClientFollowup info={row.follow_up} canRead={canViewCases} canCreate={canCreateCases} onOpen={onCase} onCreate={()=>onCreate(row)} {...{t,language}} expanded />

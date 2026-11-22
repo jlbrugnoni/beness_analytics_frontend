@@ -26,9 +26,9 @@ export function ClosureFields({context,draft,onChange,t,language,disabled=false,
         <TextField multiline minRows={2} required={draft.outcome!=='purchased_renewed'} label={t('close.note')} value={draft.note} disabled={disabled} onChange={e=>onChange({...draft,note:e.target.value})} inputProps={{maxLength:10000}} />
     </Stack>;
 }
-export default function CaseClosure({workspace,actorId,query,token,base,t,language,onSaved,onRefresh,onBusy,onPending,reviewSelection,blocked=false,finishRequest=0}) {
+export default function CaseClosure({workspace,actorId,query,token,base,t,language,onSaved,onRefresh,onBusy,onPending,reviewSelection,blocked=false,finishRequest=0,draftCache}) {
     const id=workspace.case.id,key=closePendingKey(actorId,id),url=`${base}/api/crm/cases/${id}`;
-    const [draft,setDraft]=useState({outcome:'',note:'',purchase_id:''}),[expanded,setExpanded]=useState(false),[intent,setIntent]=useState(null),[ready,setReady]=useState(false),[saving,setSaving]=useState(false),[error,setError]=useState(null),[stale,setStale]=useState(false);
+    const [draft,setDraft]=useState(()=>draftCache?.current || {outcome:'',note:'',purchase_id:''}),[expanded,setExpanded]=useState(false),[intent,setIntent]=useState(null),[ready,setReady]=useState(false),[saving,setSaving]=useState(false),[error,setError]=useState(null),[stale,setStale]=useState(false);
     const panel=useRef(null);
     const alive=useRef(false),done=useRef(false),busy=useRef(false);
     const success=result=>{
@@ -60,6 +60,7 @@ export default function CaseClosure({workspace,actorId,query,token,base,t,langua
         return ()=>cancelAnimationFrame(frame);
     },[reviewSelection,workspace,ready,intent,saving,stale,blocked]);
     useEffect(()=>{if(finishRequest && ready && !intent)setExpanded(true);},[finishRequest,ready,intent]);
+    useEffect(()=>{if(draftCache && !intent && !done.current)draftCache.current=draft;},[draft,draftCache,intent]);
     const save=async()=>{
         if(busy.current || !ready || (!intent && (blocked || stale || closureProblem(workspace.closure,draft))))return;
         const payload=intent || closePayload(workspace.case.revision,draft,crypto.randomUUID());

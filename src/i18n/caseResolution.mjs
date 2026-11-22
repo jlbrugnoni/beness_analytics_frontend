@@ -1,5 +1,6 @@
 export const caseResolutionTranslations={
     "en": {
+        "resolution.reason.import_evidence_removed": "The latest import supporting this purchase was removed. Verify the source before using it.",
         "resolution.title": "Purchase evidence for this case",
         "resolution.review": "Review closure",
         "resolution.manual": "This review uses purchases in the selected studios. The case stays open until an authorized user submits a closure.",
@@ -26,6 +27,7 @@ export const caseResolutionTranslations={
         "resolution.reason.recent_history_only": "Only the 100 most recent purchases were checked. Review older history before deciding."
     },
     "es": {
+        "resolution.reason.import_evidence_removed": "Se eliminó la última importación que respaldaba esta compra. Verifica el origen antes de utilizarla.",
         "resolution.title": "Evidencia de compra para este caso",
         "resolution.review": "Revisar cierre",
         "resolution.manual": "Esta revisión usa las compras de los estudios seleccionados. El caso permanece abierto hasta que un usuario autorizado confirme el cierre.",

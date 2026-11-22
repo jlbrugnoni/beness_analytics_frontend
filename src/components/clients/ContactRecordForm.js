@@ -6,7 +6,7 @@ import {defaultContactNext,CONTACT_CHANNELS,CONTACT_OUTCOMES,contactPayload,cont
 import {ClosureFields} from './CaseClosure';
 import {assignmentFailure} from '@/constants/caseAssignment.mjs';
 
-export default function ContactRecordForm({workspace,actorId,query,token,base,t,onSaved,onRefresh,onBusy,active,draftCache,language,onPending}) {
+export default function ContactRecordForm({workspace,actorId,query,token,base,t,onSaved,onRefresh,onBusy,active,draftCache,language,onPending,blocked=false}) {
     const id=workspace.case.id,permissions=workspace.permissions,key=contactPendingKey(actorId,id);
     const [storedDraft,setDraft]=useState(()=>draftCache.current || ({channel:'call',direction:permissions.can_outbound?'outbound':'inbound',mode:workspace.planned_activity_id?'planned':'unscheduled',
         actual:localInput(),outcome:'contacted',notes:'',contact_date:shiftDay(workspace.today),contact_time:'',review_date:shiftDay(workspace.today,2),change_note:'',next_step:'',closure_outcome:'',closure_note:'',purchase_id:'',purchase_note:''}));
@@ -36,10 +36,10 @@ export default function ContactRecordForm({workspace,actorId,query,token,base,t,
         // eslint-disable-next-line react-hooks/exhaustive-deps
     },[ready,key,id,url,query,token]);
     useEffect(()=>{onPending?.(Boolean(intent));},[intent,onPending]);
-    const problem=contactProblem(workspace,draft),step=contactStep(workspace,draft),frozen=Boolean(intent) || saving;
+    const problem=contactProblem(workspace,draft),step=contactStep(workspace,draft),frozen=Boolean(intent) || saving || blocked;
     const change=(field,value)=>setDraft(current=>({...current,[field]:value,...(['outcome','direction'].includes(field)?{next_step:'',closure_outcome:'',closure_note:'',purchase_id:'',purchase_note:''}:{})}));
     const save=async()=>{
-        if(busy.current || !ready || (!intent && (problem || stale)))return;
+        if(busy.current || !ready || (!intent && (blocked || problem || stale)))return;
         const payload=intent || contactPayload(workspace,draft,crypto.randomUUID());
         try {sessionStorage.setItem(key,JSON.stringify({case_id:id,payload}));}catch{setError('storage');return;}
         busy.current=true;onBusy(true);setSaving(true);setIntent(payload);setError(null);
@@ -87,7 +87,7 @@ export default function ContactRecordForm({workspace,actorId,query,token,base,t,
             </Stack></AccordionDetails></Accordion>
             {problem && problem!=='permission' && <Typography variant="caption" color="text.secondary">{t(`contact.${problem}`)}</Typography>}
         </>}
-        <Stack direction="row" gap={1} flexWrap="wrap"><Button type="submit" variant="contained" disabled={saving || !permissions.can_record || (!intent && (Boolean(problem) || stale))}>{t(saving?'contact.saving':intent?'contact.retry':'contact.save')}</Button>
+        <Stack direction="row" gap={1} flexWrap="wrap"><Button type="submit" variant="contained" disabled={saving || !permissions.can_record || (!intent && (blocked || Boolean(problem) || stale))}>{t(saving?'contact.saving':intent?'contact.retry':'contact.save')}</Button>
             {!frozen && <Button onClick={onRefresh}>{t('contact.refresh')}</Button>}
         </Stack>
     </Stack></Box>;

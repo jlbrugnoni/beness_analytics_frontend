@@ -1,3 +1,6 @@
+import SourceFreshness from '@/components/clients/SourceFreshness';
+import useSourceFreshness from '@/hooks/useSourceFreshness';
+import {caseScopeQuery} from '@/constants/clientFollowup.mjs';
 import CreateCaseDialog from '@/components/clients/CreateCaseDialog';
 import ReadOnlyCaseDialog from '@/components/clients/ReadOnlyCaseDialog';
 import Head from 'next/head';
@@ -71,7 +74,11 @@ export default function MonthlyClientsOverview() {
         setCreationSelection(null);setSelected(null);setPayload(null);setRetry(value=>value+1);
         onCase(caseData.id,{site,studio:caseData.responsible_studio.id});
     };
-    const selectedRow=ready && hasLocations && selected?.key===requestKey ? selected.row : null;
+    const freshness=useSourceFreshness({enabled:ready && hasLocations,base,token,query:caseScopeQuery(view),baseline:data?.freshness});
+    useEffect(()=>{if(freshness.changed && !selected && !selectedCase && !selectedCreation){setPayload(null);setRetry(n=>n+1);}},[freshness.changed,selected,selectedCase,selectedCreation]);
+    const updateSource=()=>{setSelected(null);setPayload(null);setRetry(n=>n+1);};
+    const selectedRow=ready && hasLocations && !errorStatus && selected?.key===requestKey ? (data?data.results.find(row=>row.client_id===selected.row.client_id):selected.row) : null;
+    useEffect(()=>{if(data && selected?.key===requestKey && !data.results.some(row=>row.client_id===selected.row.client_id))setSelected(null);},[data,selected,requestKey]);
 
     useEffect(()=>setSearch(view.search),[view.search]);
     useEffect(()=>setMonthInput(view.month),[view.month]);
@@ -129,6 +136,7 @@ export default function MonthlyClientsOverview() {
                         <Typography color="text.secondary">{t('overview.subtitle')} · {displayMonth(view.month,language)}</Typography></Box>
                     <Button component={Link} href={`/clients/directory?${new URLSearchParams(directoryHref.query).toString()}`} variant="outlined" size="small">{t('overview.directory')}</Button>
                 </Stack>
+                <SourceFreshness state={freshness} onUpdate={updateSource} {...{t,language}} />
                 <Paper variant="outlined" sx={{overflow:'hidden'}}>
                     <Tabs value={view.segment} onChange={(_,segment)=>commit({segment,category:'all',activity:'all',non_member_status:'all',trial:'all'})}
                         variant="scrollable" scrollButtons="auto" allowScrollButtonsMobile aria-label={t('overview.subtitle')}>
@@ -236,7 +244,7 @@ export default function MonthlyClientsOverview() {
                 </Typography></Tooltip>}
             </Stack>
         </Box>
-        <MonthlyClientDetails row={selectedRow} month={view.month} open={Boolean(selectedRow) && !selectedCase && !selectedCreation} onClose={()=>setSelected(null)}
+        <MonthlyClientDetails freshness={freshness} onUpdateSource={updateSource} row={selectedRow} month={view.month} open={Boolean(selectedRow) && !selectedCase && !selectedCreation} onClose={()=>setSelected(null)}
             onProfile={canViewProfiles?openProfile:null} {...{canViewMoney,canViewCases,canCreateCases,onCase,onCreate,t,language}} />
         <ReadOnlyCaseDialog capabilities={access.capabilities} caseId={selectedCase?.id} open={Boolean(selectedCase)} onClose={()=>setCaseSelection(null)} scope={selectedCase?.scope || view}
             context={`${requestKey}:${selectedCase?.version || 0}`} actorId={access.user?.id}

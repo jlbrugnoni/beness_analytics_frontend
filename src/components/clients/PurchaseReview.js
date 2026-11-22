@@ -7,10 +7,10 @@ import {actualTime} from './ContactHistory';
 import {assignmentFailure} from '@/constants/caseAssignment.mjs';
 import {readReviewPending,reviewPayload,reviewPendingKey,reviewProblem} from '@/constants/purchaseReview.mjs';
 
-export default function PurchaseReview({workspace,actorId,query,token,base,t,language,onSaved,onRefresh,onBusy,onPending,blocked}) {
+export default function PurchaseReview({workspace,actorId,query,token,base,t,language,onSaved,onRefresh,onBusy,onPending,blocked,draftCache}) {
     const review=workspace.purchase_review,id=workspace.case.id,key=reviewPendingKey(actorId,id),url=`${base}/api/crm/cases/${id}`;
-    const [actionOpen,setActionOpen]=useState(false);
-    const [draft,setDraft]=useState({action:'postpone',note:'',review_date:review?.review_date>=workspace.today?review.review_date:workspace.today,contact_date:workspace.today,contact_time:''});
+    const [actionOpen,setActionOpen]=useState(Boolean(draftCache?.current?.actionOpen));
+    const [draft,setDraft]=useState(()=>draftCache?.current?.draft || {action:'postpone',note:'',review_date:review?.review_date>=workspace.today?review.review_date:workspace.today,contact_date:workspace.today,contact_time:''});
     const [intent,setIntent]=useState(null),[ready,setReady]=useState(false),[saving,setSaving]=useState(false),[error,setError]=useState(null),[stale,setStale]=useState(false);
     const alive=useRef(false),busy=useRef(false),done=useRef(false);
     const success=result=>{
@@ -33,6 +33,7 @@ export default function PurchaseReview({workspace,actorId,query,token,base,t,lan
         // A restored intent only acknowledges the original submitted review.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     },[ready,key,id,url,query,token]);
+    useEffect(()=>{if(draftCache && !intent && !done.current)draftCache.current={draft,actionOpen};},[draft,actionOpen,draftCache,intent]);
     const save=async()=>{
         if(busy.current || !ready || !intent && (blocked || stale || reviewProblem(workspace,draft)))return;
         const payload=intent || reviewPayload(workspace.case.revision,draft,crypto.randomUUID());

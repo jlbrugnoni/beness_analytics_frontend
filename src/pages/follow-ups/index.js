@@ -1,3 +1,6 @@
+import SourceFreshness from '@/components/clients/SourceFreshness';
+import useSourceFreshness from '@/hooks/useSourceFreshness';
+import {caseScopeQuery} from '@/constants/clientFollowup.mjs';
 import Head from 'next/head';
 import Link from 'next/link';
 import {useRouter} from 'next/router';
@@ -51,6 +54,8 @@ export default function FollowupBoard() {
         const timer=setInterval(()=>{if(document.visibilityState==='visible' && boardDatesChanged(data.scope.studios))refresh();},60000);
         return ()=>clearInterval(timer);
     },[data,refresh]);
+    const freshness=useSourceFreshness({enabled:ready,base,token,query:caseScopeQuery(view),baseline:data?.freshness});
+    useEffect(()=>{if(freshness.changed && !selected)refresh();},[freshness.changed,selected,refresh]);
     const counts=Object.fromEntries((data?.columns || []).map(column=>[column.key,column.count]));
     const columnProps=column=>({column,onPage:page=>onPage(column,page),onOpen,onRetry:refresh,t,language});
     const currentQueue=<BoardQueue {...columnProps(view.column)} state={main} />;
@@ -61,6 +66,7 @@ export default function FollowupBoard() {
                 <Box><Typography component="h1" variant="h4">{t('board.title')}</Typography><Typography color="text.secondary">{t('board.subtitle')}</Typography></Box>
                 {access.capabilities?.can_view_client_dashboard && <Button component={Link} href="/clients" variant="outlined" size="small">{t('board.clients')}</Button>}
             </Stack>
+            <SourceFreshness state={freshness} onUpdate={refresh} {...{t,language}} />
             {!canRead?<Alert severity="warning">{t('board.noAccess')}</Alert>:!hasLocations && access.location_scope?<Alert severity="info">{t('board.noLocations')}</Alert>:<>
                 <Paper variant="outlined" sx={{overflow:'hidden'}}>
                     <Tabs value={view.ownership} onChange={(_,ownership)=>commit({ownership})} variant="scrollable" scrollButtons="auto" allowScrollButtonsMobile aria-label={t('board.ownership')}>
