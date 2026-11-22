@@ -56,3 +56,12 @@ test('employee filtering is limited to All cases and resets when scope or owners
  const filtered=patchBoard(view,{employee:'43'});assert.equal(filtered.employee,'43');assert.equal(filtered.pages.today,1);
  assert.equal(parseBoardQuery('ownership=all&employee=not-an-id',manager).employee,'');
 });
+
+test('completed view keeps independent pagination and resets it when filters change',()=>{
+ const view=parseBoardQuery('mode=completed&completed_page=3&ownership=all&employee=12&outcome=not_interested&closed_from=2026-11-01',{...access,capabilities:{...access.capabilities,can_view_other_cases:true}});
+ assert.equal(view.mode,'completed');assert.equal(view.completed_page,3);
+ assert.equal(boardQuery(view).completed_page,'3');
+ assert.equal(patchBoard(view,{outcome:'followup_completed'}).completed_page,1);
+ assert.equal(patchBoard(view,{mode:'active'}).completed_page,1);
+ assert.equal(boardQuery({...view,mode:'active'}).closed_from,undefined);
+});

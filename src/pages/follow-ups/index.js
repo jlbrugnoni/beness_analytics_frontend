@@ -1,3 +1,5 @@
+import CompletedCases from '@/components/followups/CompletedCases';
+import {CLOSURE_OUTCOMES} from '@/constants/caseClosure.mjs';
 import SourceFreshness from '@/components/clients/SourceFreshness';
 import useSourceFreshness from '@/hooks/useSourceFreshness';
 import {caseScopeQuery} from '@/constants/clientFollowup.mjs';
@@ -16,7 +18,7 @@ import useI18n from '@/hooks/useI18n';
 import useBoardQueue from '@/hooks/useBoardQueue';
 import {BoardQueue,LoadedBoardQueue} from '@/components/followups/BoardQueue';
 import ReadOnlyCaseDialog from '@/components/clients/ReadOnlyCaseDialog';
-import {BOARD_COLUMNS,boardDatesChanged,boardParams,boardQuery,parseBoardQuery,patchBoard} from '@/constants/followupBoard.mjs';
+import {BOARD_COLUMNS,completedParams,boardDatesChanged,boardParams,boardQuery,parseBoardQuery,patchBoard} from '@/constants/followupBoard.mjs';
 import {displayDate,fillText,locationOptions} from '@/constants/clientOverview.mjs';
 
 export default function FollowupBoard() {
@@ -29,8 +31,8 @@ export default function FollowupBoard() {
     const openings=useRef(0);
     const ready=Boolean(router.isReady && token && access.location_scope && canRead);
     const options=locationOptions(access),hasLocations=Boolean(access.location_scope?.has_global_access || options.studios.length);
-    const identity=JSON.stringify([access.user?.id,token,access.capabilities,access.location_scope,view.site,view.studio,view.ownership,view.search,view.employee]);
-    const main=useBoardQueue({enabled:ready && hasLocations,base,token,identity,params:boardParams(view,view.column),epoch});
+    const identity=JSON.stringify([access.user?.id,token,access.capabilities,access.location_scope,view.site,view.studio,view.ownership,view.search,view.employee,view.mode]);
+    const main=useBoardQueue({enabled:ready && hasLocations,base,token,identity,params:view.mode==='completed'?completedParams(view):boardParams(view,view.column),epoch,endpoint:view.mode==='completed'?'completed':'board'});
     const data=main.data,review=view.column==='needs_review';
     const selected=ready && hasLocations && selection?.identity===identity?selection:null;
     const refresh=useCallback(()=>setEpoch(value=>value+1),[]);
@@ -50,7 +52,7 @@ export default function FollowupBoard() {
         return ()=>{window.removeEventListener('focus',focus);document.removeEventListener('visibilitychange',focus);};
     },[ready,hasLocations,refresh]);
     useEffect(()=>{
-        if(!data)return;
+        if(!data?.scope)return;
         const timer=setInterval(()=>{if(document.visibilityState==='visible' && boardDatesChanged(data.scope.studios))refresh();},60000);
         return ()=>clearInterval(timer);
     },[data,refresh]);
@@ -66,6 +68,7 @@ export default function FollowupBoard() {
                 <Box><Typography component="h1" variant="h4">{t('board.title')}</Typography><Typography color="text.secondary">{t('board.subtitle')}</Typography></Box>
                 {access.capabilities?.can_view_client_dashboard && <Button component={Link} href="/clients" variant="outlined" size="small">{t('board.clients')}</Button>}
             </Stack>
+            <Tabs value={view.mode} onChange={(_,mode)=>commit({mode})} aria-label={t('board.title')}><Tab value="active" label={t('done.active')} /><Tab value="completed" label={t('done.completed')} /></Tabs>
             <SourceFreshness state={freshness} onUpdate={refresh} {...{t,language}} />
             {!canRead?<Alert severity="warning">{t('board.noAccess')}</Alert>:!hasLocations && access.location_scope?<Alert severity="info">{t('board.noLocations')}</Alert>:<>
                 <Paper variant="outlined" sx={{overflow:'hidden'}}>
@@ -91,13 +94,18 @@ export default function FollowupBoard() {
                                     InputProps={{endAdornment:search?<InputAdornment position="end"><IconButton size="small" aria-label={t('board.clearSearch')} onClick={()=>{setSearch('');commit({search:''});}}><CloseIcon fontSize="small" /></IconButton></InputAdornment>:undefined}} />
                                 <Button type="submit" variant="contained" aria-label={t('board.search')} sx={{minWidth:44}}><SearchIcon /></Button>
                             </Stack>
+                            {view.mode==='completed' && <>
+                                <TextField select size="small" label={t('done.outcome')} value={view.outcome} SelectProps={{displayEmpty:true}} InputLabelProps={{shrink:true}} onChange={e=>commit({outcome:e.target.value})}><MenuItem value="">{t('done.allOutcomes')}</MenuItem>{CLOSURE_OUTCOMES.map(outcome=><MenuItem key={outcome} value={outcome}>{t(`crm.closure.${outcome}`)}</MenuItem>)}</TextField>
+                                {['closed_from','closed_to'].map(field=><TextField key={field} type="date" size="small" label={t(field==='closed_from'?'done.from':'done.to')} value={view[field]} InputLabelProps={{shrink:true}} onChange={e=>commit({[field]:e.target.value})} />)}
+                            </>}
                             <Stack direction="row" gap={1}>
                                 <Button startIcon={<RefreshIcon />} onClick={refresh}>{t('board.refresh')}</Button>
-                                <Button onClick={()=>commit({site:'',studio:'',search:'',ownership:view.ownership,employee:''})}>{t('board.clear')}</Button>
+                                <Button onClick={()=>commit({site:'',studio:'',search:'',ownership:view.ownership,employee:'',outcome:'',closed_from:'',closed_to:''})}>{t('board.clear')}</Button>
                             </Stack>
                         </Box>
                     </Box>
                 </Paper>
+                {view.mode==='completed'?<CompletedCases state={main} onOpen={onOpen} onPage={page=>commit({completed_page:page})} onRetry={refresh} {...{t,language}} />:<>
                 <Box><Typography variant="caption" color="text.secondary">{t('ops.currentFilters')}</Typography>
                     <Box sx={{display:'grid',gridTemplateColumns:{xs:'repeat(2,minmax(0,1fr))',sm:'repeat(4,minmax(0,1fr))'},gap:1}}>
                         {['overdue','today','needs_review','unassigned'].map(key=><Paper key={key} variant="outlined" sx={{p:1.5}}><Typography variant="body2" color="text.secondary">{t(`ops.${key}`)}</Typography><Typography variant="h5">{data?.summary?.[key] ?? '—'}</Typography></Paper>)}
@@ -123,11 +131,12 @@ export default function FollowupBoard() {
                 {data && <Box><Typography variant="caption" color="text.secondary" component="p">{t('board.current')}</Typography>
                     {data.scope.studios.map(studio=><Typography key={studio.id} variant="caption" color="text.secondary" component="span" sx={{mr:2}}>{fillText(t('board.localDay'),{studio:studio.name,date:displayDate(studio.today,language)})}</Typography>)}
                 </Box>}
+                </>}
             </>}
         </Stack></Box>
         <ReadOnlyCaseDialog capabilities={access.capabilities} caseId={selected?.id} open={Boolean(selected)} onClose={()=>setSelection(null)} scope={view} actorId={access.user?.id}
             context={`${identity}:${selected?.version || 0}`} {...{token,base,t,language}}
-            onUpdated={result=>{refresh();setNotice(result.state==='closed'?'closed':result.state==='recorded'?'contact':'assignment');if(!result.can_open)setSelection(null);}} />
-        <Snackbar open={Boolean(notice)} autoHideDuration={5000} onClose={()=>setNotice(null)}><Alert severity="success" onClose={()=>setNotice(null)}>{t(notice==='closed'?'close.saved':notice==='contact'?'contact.saved':'board.updated')}</Alert></Snackbar>
+            onUpdated={result=>{refresh();setNotice(result.state==='reopened'?'reopened':result.state==='closed'?'closed':result.state==='recorded'?'contact':'assignment');if(!result.can_open)setSelection(null);}} />
+        <Snackbar open={Boolean(notice)} autoHideDuration={5000} onClose={()=>setNotice(null)}><Alert severity="success" onClose={()=>setNotice(null)}>{t(notice==='reopened'?'done.reopened':notice==='closed'?'close.saved':notice==='contact'?'contact.saved':'board.updated')}</Alert></Snackbar>
     </MainPage>;
 }

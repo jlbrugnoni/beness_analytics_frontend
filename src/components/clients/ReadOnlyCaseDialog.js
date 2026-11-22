@@ -1,3 +1,4 @@
+import CaseReopen from './CaseReopen';
 import SourceFreshness from './SourceFreshness';
 import useSourceFreshness from '@/hooks/useSourceFreshness';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
@@ -39,14 +40,14 @@ function Evidence({workspace,t,language,history}) {
 }
 export default function ReadOnlyCaseDialog({caseId,open,onClose,scope,context,token,base,t,language,actorId,onUpdated,capabilities={}}) {
     const [payload,setPayload]=useState(null),[error,setError]=useState(null),[retry,setRetry]=useState(0),[tab,setTab]=useState('situation'),[busy,setBusy]=useState(false);
-    const [closureReview,setClosureReview]=useState(null),[closurePending,setClosurePending]=useState(false),[contactPending,setContactPending]=useState(false),[reviewPending,setReviewPending]=useState(false),[assignmentPending,setAssignmentPending]=useState(false);
+    const [closureReview,setClosureReview]=useState(null),[closurePending,setClosurePending]=useState(false),[contactPending,setContactPending]=useState(false),[reviewPending,setReviewPending]=useState(false),[assignmentPending,setAssignmentPending]=useState(false),[reopenPending,setReopenPending]=useState(false);
     const [recordOpen,setRecordOpen]=useState(false),[reviewOpen,setReviewOpen]=useState(false),[finishRequest,setFinishRequest]=useState(0),[comparisonOpen,setComparisonOpen]=useState(false),[assignmentOpen,setAssignmentOpen]=useState(false);
-    const body=useRef(null),draftCache=useRef(null),closureDraftCache=useRef(null),reviewDraftCache=useRef(null),assignmentDraftCache=useRef(null),mobile=useMediaQuery('(max-width:599px)');
+    const body=useRef(null),reopenDraftCache=useRef(null),draftCache=useRef(null),closureDraftCache=useRef(null),reviewDraftCache=useRef(null),assignmentDraftCache=useRef(null),mobile=useMediaQuery('(max-width:599px)');
     const query=caseScopeQuery(scope),key=JSON.stringify([caseId,query,context,token]);
     const workspace=open && payload?.key===key?payload.data:null,data=workspace?.case;
     const freshness=useSourceFreshness({enabled:open,base,token,query,baseline:workspace?.freshness});
     const failure=open && error?.key===key?error.status:null;
-    useEffect(()=>{setTab('situation');setBusy(false);setClosureReview(null);setClosurePending(false);setContactPending(false);setReviewPending(false);setAssignmentPending(false);setRecordOpen(false);setReviewOpen(false);setFinishRequest(0);setComparisonOpen(false);setAssignmentOpen(false);draftCache.current=null;closureDraftCache.current=null;reviewDraftCache.current=null;assignmentDraftCache.current=null;},[open,key]);
+    useEffect(()=>{setTab('situation');setBusy(false);setReopenPending(false);reopenDraftCache.current=null;setClosureReview(null);setClosurePending(false);setContactPending(false);setReviewPending(false);setAssignmentPending(false);setRecordOpen(false);setReviewOpen(false);setFinishRequest(0);setComparisonOpen(false);setAssignmentOpen(false);draftCache.current=null;closureDraftCache.current=null;reviewDraftCache.current=null;assignmentDraftCache.current=null;},[open,key]);
     useEffect(()=>{
         if(!open || !caseId || !token)return;
         let active=true;const controller=new AbortController();setError(null);setPayload(null);
@@ -61,7 +62,7 @@ export default function ReadOnlyCaseDialog({caseId,open,onClose,scope,context,to
     const saved=result=>{draftCache.current=null;closureDraftCache.current=null;reviewDraftCache.current=null;setRecordOpen(false);setReviewOpen(false);setFinishRequest(0);updated(result);};
     const links=workspace?contactLinks(workspace.phone,workspace.email):{};
     const canAssign=data?.status!=='closed' && (capabilities?.can_assign_followup_cases || !data?.assigned_to && capabilities?.can_claim_followup_cases && capabilities?.can_contact_clients);
-    const pending=closurePending || contactPending || reviewPending || assignmentPending;
+    const pending=reopenPending || closurePending || contactPending || reviewPending || assignmentPending;
     const switchTab=value=>{setTab(value);if(body.current)body.current.scrollTop=0;};
     return <Dialog open={open} onClose={()=>{if(!busy)onClose();}} fullWidth maxWidth="md" fullScreen={mobile} aria-labelledby="followup-summary-title">
         <DialogTitle id="followup-summary-title" sx={{overflowWrap:'anywhere'}}>{data?.client.name || t('crm.summaryTitle')}</DialogTitle>
@@ -74,7 +75,12 @@ export default function ReadOnlyCaseDialog({caseId,open,onClose,scope,context,to
                 <Box hidden={tab!=='situation'}><Stack spacing={2}>
                     <ContactRestriction active={data.restriction_active} t={t} />
                     {workspace.closure_evidence?.needs_review && <Alert severity="warning">{t(`fresh.closure.${workspace.closure_evidence.state}`)}</Alert>}
-                    {data.status==='closed' && <Alert severity="success">{t('close.caseClosed')} {t(`crm.closure.${data.closure_outcome}`)}</Alert>}
+                    {data.status==='closed' && <>
+                        <Alert severity="success">{t('close.caseClosed')} {t(`crm.closure.${data.closure_outcome}`)}</Alert>
+                        <Typography variant="body2">{t('done.closedAt')}: {actualTime(data.closed_at,workspace.timezone,language)} · {t('done.closedBy')}: {workspace.completion?.closed_by?.name || '—'}</Typography>
+                        {workspace.completion?.note && <Fact label={t('done.note')}>{workspace.completion.note}</Fact>}
+                    </>}
+                        {capabilities.can_reopen_followup_cases && workspace.reopening && <CaseReopen key={`reopen:${key}:${retry}`} {...{workspace,actorId,query,token,base,t}} draftCache={reopenDraftCache} blocked={freshness.changed} onPending={setReopenPending} onBusy={setBusy} onRefresh={refresh} onSaved={result=>{reopenDraftCache.current=null;saved(result);}} />}
                     {workspace.owner_eligible===false && <Alert severity="warning">{t('crm.assign.ownerIneligible')}</Alert>}
                     <Stack direction="row" gap={1} alignItems="center" flexWrap="wrap"><Chip size="small" label={t(`crm.status.${data.status}`)} /><Typography variant="body2" color="text.secondary">{data.responsible_studio.name} · {data.assigned_to?.name || t('crm.unassigned')}</Typography></Stack>
                     <Box sx={{display:'grid',gridTemplateColumns:{xs:'1fr',sm:'1fr 1fr'},gap:2}}>
