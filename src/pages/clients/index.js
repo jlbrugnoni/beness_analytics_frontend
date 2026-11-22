@@ -238,7 +238,7 @@ export default function MonthlyClientsOverview() {
         </Box>
         <MonthlyClientDetails row={selectedRow} month={view.month} open={Boolean(selectedRow) && !selectedCase && !selectedCreation} onClose={()=>setSelected(null)}
             onProfile={canViewProfiles?openProfile:null} {...{canViewMoney,canViewCases,canCreateCases,onCase,onCreate,t,language}} />
-        <ReadOnlyCaseDialog caseId={selectedCase?.id} open={Boolean(selectedCase)} onClose={()=>setCaseSelection(null)} scope={selectedCase?.scope || view}
+        <ReadOnlyCaseDialog capabilities={access.capabilities} caseId={selectedCase?.id} open={Boolean(selectedCase)} onClose={()=>setCaseSelection(null)} scope={selectedCase?.scope || view}
             context={`${requestKey}:${selectedCase?.version || 0}`} actorId={access.user?.id}
             onUpdated={result=>{setPayload(null);setRetry(n=>n+1);setCreatedNotice(result.state==='closed'?'closed':result.state==='recorded'?'contact':'assignment');if(!result.can_open)setCaseSelection(null);}} {...{token,base,t,language}} />
         <CreateCaseDialog selection={selectedCreation} open={Boolean(selectedCreation)} onClose={()=>setCreationSelection(null)}

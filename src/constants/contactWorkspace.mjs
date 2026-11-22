@@ -14,6 +14,12 @@ export function nextContactOptions(context,draft) {
     return [...(p.can_schedule && draft.outcome!=='already_bought'?['schedule']:[]),...(p.can_review_purchase?['await_confirmation']:[]),
         ...(context.closure?.can_close && (draft.outcome!=='already_bought' || context.closure.purchases.length)?['close']:[]),...(p.can_preserve?['preserve']:[])];
 }
+export function defaultContactNext(context,draft) {
+    if(draft.next_step)return draft;
+    const choices=nextContactOptions(context,draft);
+    const preferred=draft.outcome==='already_bought'?['await_confirmation','preserve']:['schedule','preserve'];
+    return {...draft,next_step:preferred.find(step=>choices.includes(step)) || ''};
+}
 export function contactStep(context,draft) {
     const choices=nextContactOptions(context,draft);
     if(draft.outcome==='do_not_contact')return choices[0];

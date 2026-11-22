@@ -1,14 +1,16 @@
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import {useEffect,useRef,useState} from 'react';
 import axios from 'axios';
-import {Alert,Box,Button,MenuItem,Stack,TextField,Typography} from '@mui/material';
-import {CONTACT_CHANNELS,CONTACT_OUTCOMES,contactPayload,contactPendingKey,contactProblem,contactStep,nextContactOptions,localInput,readContactPending,shiftDay} from '@/constants/contactWorkspace.mjs';
+import {Accordion,AccordionDetails,AccordionSummary,Alert,Box,Button,MenuItem,Stack,TextField,Typography} from '@mui/material';
+import {defaultContactNext,CONTACT_CHANNELS,CONTACT_OUTCOMES,contactPayload,contactPendingKey,contactProblem,contactStep,nextContactOptions,localInput,readContactPending,shiftDay} from '@/constants/contactWorkspace.mjs';
 import {ClosureFields} from './CaseClosure';
 import {assignmentFailure} from '@/constants/caseAssignment.mjs';
 
 export default function ContactRecordForm({workspace,actorId,query,token,base,t,onSaved,onRefresh,onBusy,active,draftCache,language,onPending}) {
     const id=workspace.case.id,permissions=workspace.permissions,key=contactPendingKey(actorId,id);
-    const [draft,setDraft]=useState(()=>draftCache.current || ({channel:'call',direction:permissions.can_outbound?'outbound':'inbound',mode:workspace.planned_activity_id?'planned':'unscheduled',
+    const [storedDraft,setDraft]=useState(()=>draftCache.current || ({channel:'call',direction:permissions.can_outbound?'outbound':'inbound',mode:workspace.planned_activity_id?'planned':'unscheduled',
         actual:localInput(),outcome:'contacted',notes:'',contact_date:shiftDay(workspace.today),contact_time:'',review_date:shiftDay(workspace.today,2),change_note:'',next_step:'',closure_outcome:'',closure_note:'',purchase_id:'',purchase_note:''}));
+    const draft=defaultContactNext(workspace,storedDraft);
     const [intent,setIntent]=useState(null),[ready,setReady]=useState(false),[error,setError]=useState(null),[saving,setSaving]=useState(false),[stale,setStale]=useState(false);
     const alive=useRef(false),busy=useRef(false),done=useRef(false),shown=useRef(Boolean(draftCache.current));
     useEffect(()=>{if(active && !shown.current){shown.current=true;setDraft(current=>({...current,actual:localInput()}));}},[active]);
@@ -55,19 +57,10 @@ export default function ContactRecordForm({workspace,actorId,query,token,base,t,
         {error && <Alert severity={['uncertain','changed'].includes(error)?'warning':'error'}>{t(`contact.${error}`)}</Alert>}
         {intent && <Alert severity="info"><Typography>{t(`contact.channel.${intent.channel}`)} · {t(`contact.outcome.${intent.outcome}`)} · {intent.occurred_at}</Typography><Typography sx={{whiteSpace:'pre-wrap'}}>{intent.notes}</Typography></Alert>}
         {!intent && <>
-            <Box sx={{display:'grid',gridTemplateColumns:{xs:'1fr',sm:'1fr 1fr'},gap:2}}>
-                <TextField select size="small" label={t('contact.channel')} value={draft.channel} disabled={frozen} onChange={e=>change('channel',e.target.value)}>{CONTACT_CHANNELS.map(value=><MenuItem key={value} value={value}>{t(`contact.channel.${value}`)}</MenuItem>)}</TextField>
-                <TextField select size="small" label={t('contact.direction')} value={draft.direction} disabled={frozen} onChange={e=>change('direction',e.target.value)}>
-                    <MenuItem value="outbound" disabled={!permissions.can_outbound}>{t('contact.outbound')}</MenuItem><MenuItem value="inbound">{t('contact.inbound')}</MenuItem>
-                </TextField>
-            </Box>
-            {draft.direction==='outbound' && workspace.planned_activity_id && permissions.can_schedule && step!=='preserve' && <TextField select size="small" label={t('contact.mode')} value={draft.mode} disabled={frozen} onChange={e=>change('mode',e.target.value)}>
-                <MenuItem value="planned">{t('contact.planned')}</MenuItem><MenuItem value="unscheduled">{t('contact.unscheduled')}</MenuItem>
-            </TextField>}
-            <TextField type="datetime-local" required label={t('contact.actual')} value={draft.actual} disabled={frozen} onChange={e=>change('actual',e.target.value)} InputLabelProps={{shrink:true}} helperText={t('contact.deviceTime')} />
+            <TextField select size="small" label={t('contact.channel')} value={draft.channel} disabled={frozen} onChange={e=>change('channel',e.target.value)}>{CONTACT_CHANNELS.map(value=><MenuItem key={value} value={value}>{t(`contact.channel.${value}`)}</MenuItem>)}</TextField>
             <TextField select size="small" label={t('contact.outcome')} value={draft.outcome} disabled={frozen} onChange={e=>change('outcome',e.target.value)}>{CONTACT_OUTCOMES.map(value=><MenuItem key={value} value={value}>{t(`contact.outcome.${value}`)}</MenuItem>)}</TextField>
             <TextField multiline minRows={3} label={t('contact.notes')} value={draft.notes} required={['other','do_not_contact','already_bought'].includes(draft.outcome)} disabled={frozen} onChange={e=>change('notes',e.target.value)} inputProps={{maxLength:10000}} />
-            {draft.outcome!=='do_not_contact' && <TextField select required label={t('contact.next')} value={nextContactOptions(workspace,draft).includes(draft.next_step)?draft.next_step:''} disabled={frozen} onChange={e=>change('next_step',e.target.value)}>
+            {!['do_not_contact','already_bought'].includes(draft.outcome) && <TextField select required label={t('contact.next')} value={nextContactOptions(workspace,draft).includes(draft.next_step)?draft.next_step:''} disabled={frozen} onChange={e=>change('next_step',e.target.value)}>
                 <MenuItem value="" disabled>{t('contact.chooseNext')}</MenuItem>
                 {nextContactOptions(workspace,draft).map(value=><MenuItem key={value} value={value}>{t(`contact.${value}`)}</MenuItem>)}
             </TextField>}
@@ -81,6 +74,17 @@ export default function ContactRecordForm({workspace,actorId,query,token,base,t,
             {step==='restrict' && <Alert severity="warning">{t('contact.restrictHelp')}</Alert>}
             {step==='preserve' && <Alert severity="info">{t('contact.preserveHelp')}</Alert>}
             {permissions.requires_change_note && ['schedule','await_confirmation'].includes(step) && <TextField required label={t('contact.changeNote')} value={draft.change_note} disabled={frozen} onChange={e=>change('change_note',e.target.value)} inputProps={{maxLength:10000}} />}
+            <Accordion disableGutters elevation={0}><AccordionSummary expandIcon={<ExpandMoreIcon />}><Typography variant="body2">{t('simple.moreContact')}</Typography></AccordionSummary><AccordionDetails><Stack spacing={2}>
+            <Box sx={{display:'grid',gridTemplateColumns:{xs:'1fr',sm:'1fr 1fr'},gap:2}}>
+                <TextField select size="small" label={t('contact.direction')} value={draft.direction} disabled={frozen} onChange={e=>change('direction',e.target.value)}>
+                    <MenuItem value="outbound" disabled={!permissions.can_outbound}>{t('contact.outbound')}</MenuItem><MenuItem value="inbound">{t('contact.inbound')}</MenuItem>
+                </TextField>
+            </Box>
+            {draft.direction==='outbound' && workspace.planned_activity_id && permissions.can_schedule && step!=='preserve' && <TextField select size="small" label={t('contact.mode')} value={draft.mode} disabled={frozen} onChange={e=>change('mode',e.target.value)}>
+                <MenuItem value="planned">{t('contact.planned')}</MenuItem><MenuItem value="unscheduled">{t('contact.unscheduled')}</MenuItem>
+            </TextField>}
+            <TextField type="datetime-local" required label={t('contact.actual')} value={draft.actual} disabled={frozen} onChange={e=>change('actual',e.target.value)} InputLabelProps={{shrink:true}} helperText={t('contact.deviceTime')} />
+            </Stack></AccordionDetails></Accordion>
             {problem && problem!=='permission' && <Typography variant="caption" color="text.secondary">{t(`contact.${problem}`)}</Typography>}
         </>}
         <Stack direction="row" gap={1} flexWrap="wrap"><Button type="submit" variant="contained" disabled={saving || !permissions.can_record || (!intent && (Boolean(problem) || stale))}>{t(saving?'contact.saving':intent?'contact.retry':'contact.save')}</Button>

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {CONTACT_CHANNELS,CONTACT_OUTCOMES,contactLinks,contactPayload,contactPendingKey,contactProblem,contactStep,localInput,readContactPending} from '../src/constants/contactWorkspace.mjs';
+import {defaultContactNext,CONTACT_CHANNELS,CONTACT_OUTCOMES,contactLinks,contactPayload,contactPendingKey,contactProblem,contactStep,localInput,readContactPending} from '../src/constants/contactWorkspace.mjs';
 import {contactWorkspaceTranslations} from '../src/i18n/contactWorkspace.mjs';
 const context={case:{id:12,revision:3,status:'open',restriction_active:false},planned_activity_id:7,permissions:{can_record:true,can_outbound:true,can_schedule:true,can_preserve:false,can_review_purchase:true,requires_change_note:false}};
 const draft={channel:'call',direction:'outbound',mode:'planned',outcome:'no_answer',actual:'2020-11-21T11:00',notes:' No answer ',contact_date:'2026-11-22',contact_time:'',review_date:'2026-11-24',change_note:'',next_step:'schedule'};
@@ -44,4 +44,15 @@ test('contact translations cover all channels and outcomes in English and Spanis
  assert.deepEqual(Object.keys(contactWorkspaceTranslations.en).sort(),Object.keys(contactWorkspaceTranslations.es).sort());
  for(const lang of ['en','es'])for(const name of CONTACT_CHANNELS)assert.ok(contactWorkspaceTranslations[lang][`contact.channel.${name}`]);
  for(const lang of ['en','es'])for(const name of CONTACT_OUTCOMES)assert.ok(contactWorkspaceTranslations[lang][`contact.outcome.${name}`]);
+});
+
+test('simple form defaults to follow-up or purchase review without selecting closure',()=>{
+ assert.equal(defaultContactNext(context,{...draft,next_step:''}).next_step,'schedule');
+ assert.equal(defaultContactNext(context,{...draft,next_step:'',outcome:'interested'}).next_step,'schedule');
+ assert.equal(defaultContactNext(context,{...draft,next_step:'',outcome:'already_bought'}).next_step,'await_confirmation');
+ const coverage={...context,permissions:{...context.permissions,can_schedule:false,can_review_purchase:false,can_preserve:true}};
+ assert.equal(defaultContactNext(coverage,{...draft,next_step:''}).next_step,'preserve');
+ const closeOnly={...coverage,permissions:{...coverage.permissions,can_preserve:false},closure:{can_close:true,purchases:[{id:1}]}};
+ assert.equal(defaultContactNext(closeOnly,{...draft,next_step:''}).next_step,'');
+ assert.equal(defaultContactNext(context,{...draft,next_step:'preserve'}).next_step,'preserve');
 });

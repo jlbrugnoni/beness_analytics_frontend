@@ -26,7 +26,7 @@ export function ClosureFields({context,draft,onChange,t,language,disabled=false,
         <TextField multiline minRows={2} required={draft.outcome!=='purchased_renewed'} label={t('close.note')} value={draft.note} disabled={disabled} onChange={e=>onChange({...draft,note:e.target.value})} inputProps={{maxLength:10000}} />
     </Stack>;
 }
-export default function CaseClosure({workspace,actorId,query,token,base,t,language,onSaved,onRefresh,onBusy,onPending,reviewSelection}) {
+export default function CaseClosure({workspace,actorId,query,token,base,t,language,onSaved,onRefresh,onBusy,onPending,reviewSelection,blocked=false,finishRequest=0}) {
     const id=workspace.case.id,key=closePendingKey(actorId,id),url=`${base}/api/crm/cases/${id}`;
     const [draft,setDraft]=useState({outcome:'',note:'',purchase_id:''}),[expanded,setExpanded]=useState(false),[intent,setIntent]=useState(null),[ready,setReady]=useState(false),[saving,setSaving]=useState(false),[error,setError]=useState(null),[stale,setStale]=useState(false);
     const panel=useRef(null);
@@ -52,15 +52,16 @@ export default function CaseClosure({workspace,actorId,query,token,base,t,langua
     },[ready,key,id,url,query,token]);
     useEffect(()=>{onPending?.(Boolean(intent));},[intent,onPending]);
     useEffect(()=>{
-        if(!ready || intent || saving || stale)return;
+        if(!ready || intent || saving || stale || blocked)return;
         const suggested=resolutionDraft(workspace,reviewSelection);
         if(!suggested)return;
         setDraft(suggested);setExpanded(true);
         const frame=requestAnimationFrame(()=>panel.current?.scrollIntoView({block:'start',behavior:'auto'}));
         return ()=>cancelAnimationFrame(frame);
-    },[reviewSelection,workspace,ready,intent,saving,stale]);
+    },[reviewSelection,workspace,ready,intent,saving,stale,blocked]);
+    useEffect(()=>{if(finishRequest && ready && !intent)setExpanded(true);},[finishRequest,ready,intent]);
     const save=async()=>{
-        if(busy.current || !ready || (!intent && (stale || closureProblem(workspace.closure,draft))))return;
+        if(busy.current || !ready || (!intent && (blocked || stale || closureProblem(workspace.closure,draft))))return;
         const payload=intent || closePayload(workspace.case.revision,draft,crypto.randomUUID());
         try{sessionStorage.setItem(key,JSON.stringify({case_id:id,payload}));}catch{setError('storage');return;}
         busy.current=true;onBusy(true);setSaving(true);setIntent(payload);setError(null);
@@ -78,8 +79,8 @@ export default function CaseClosure({workspace,actorId,query,token,base,t,langua
         <AccordionDetails><Box component="form" onSubmit={e=>{e.preventDefault();save();}}><Stack spacing={2}>
             <Typography variant="body2" color="text.secondary">{t('close.help')}</Typography>
             {error && <Alert severity={['changed','uncertain'].includes(error)?'warning':'error'}>{t(`close.${error}`)}</Alert>}
-            {intent?<Typography>{t(`crm.closure.${intent.outcome}`)} · {intent.note}</Typography>:<ClosureFields context={workspace.closure} {...{draft,t,language}} onChange={setDraft} disabled={saving} />}
-            <Stack direction="row" gap={1} flexWrap="wrap"><Button type="submit" variant="contained" color="warning" disabled={saving || (!intent && (stale || Boolean(closureProblem(workspace.closure,draft))))}>{t(saving?'contact.saving':intent?'close.retry':'close.save')}</Button>
+            {intent?<Typography>{t(`crm.closure.${intent.outcome}`)} · {intent.note}</Typography>:<ClosureFields context={workspace.closure} {...{draft,t,language}} onChange={setDraft} disabled={saving || blocked} />}
+            <Stack direction="row" gap={1} flexWrap="wrap"><Button type="submit" variant="contained" color="warning" disabled={saving || (!intent && (blocked || stale || Boolean(closureProblem(workspace.closure,draft))))}>{t(saving?'contact.saving':intent?'close.retry':'close.save')}</Button>
                 {!intent && !saving && <Button onClick={onRefresh}>{t('close.refresh')}</Button>}
             </Stack>
         </Stack></Box></AccordionDetails>
