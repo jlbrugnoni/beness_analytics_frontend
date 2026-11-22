@@ -1,3 +1,4 @@
+import CaseResolution from './CaseResolution';
 import CaseComparison from './CaseComparison';
 import CaseClosure from './CaseClosure';
 import CaseAssignment from './CaseAssignment';
@@ -35,11 +36,12 @@ function Evidence({workspace,t,language}) {
 }
 export default function ReadOnlyCaseDialog({caseId,open,onClose,scope,context,token,base,t,language,actorId,onUpdated}) {
     const [payload,setPayload]=useState(null),[error,setError]=useState(null),[retry,setRetry]=useState(0),[tab,setTab]=useState('situation'),[busy,setBusy]=useState(false);
+    const [closureReview,setClosureReview]=useState(null),[closurePending,setClosurePending]=useState(false),[contactPending,setContactPending]=useState(false);
     const body=useRef(null),draftCache=useRef(null),mobile=useMediaQuery('(max-width:599px)');
     const query=caseScopeQuery(scope),key=JSON.stringify([caseId,query,context,token]);
     const workspace=open && payload?.key===key?payload.data:null,data=workspace?.case;
     const failure=open && error?.key===key?error.status:null;
-    useEffect(()=>{setTab('situation');setBusy(false);draftCache.current=null;},[open,key]);
+    useEffect(()=>{setTab('situation');setBusy(false);setClosureReview(null);setClosurePending(false);setContactPending(false);draftCache.current=null;},[open,key]);
     useEffect(()=>{
         if(!open || !caseId || !token)return;
         let active=true;const controller=new AbortController();setError(null);setPayload(null);
@@ -48,7 +50,7 @@ export default function ReadOnlyCaseDialog({caseId,open,onClose,scope,context,to
             .catch(err=>{if(active && !axios.isCancel(err))setError({key,status:err.response?.status || 500});});
         return ()=>{active=false;controller.abort();};
     },[open,caseId,token,base,query,key,retry]);
-    const refresh=()=>setRetry(n=>n+1);
+    const refresh=()=>{setClosureReview(null);setRetry(n=>n+1);};
     const updated=result=>{refresh();onUpdated?.(result);};
     const links=workspace?contactLinks(workspace.phone,workspace.email):{};
     const switchTab=value=>{setTab(value);if(body.current)body.current.scrollTop=0;};
@@ -82,11 +84,12 @@ export default function ReadOnlyCaseDialog({caseId,open,onClose,scope,context,to
                     </Stack>
                     <Typography variant="caption" color="text.secondary">{t('contact.shortcutHelp')}</Typography>
                     </Box>}
+                    <CaseResolution {...{workspace,t,language}} blocked={busy || closurePending || contactPending} onReview={selection=>setClosureReview({...selection,nonce:Date.now()})} />
                     <CaseComparison {...{workspace,t,language}} />
-                    <CaseClosure key={`${key}:${retry}`} {...{workspace,actorId,query,token,base,t,language}} onBusy={setBusy} onRefresh={refresh} onSaved={result=>{draftCache.current=null;setTab('situation');updated(result);}} />
+                    <CaseClosure key={`${key}:${retry}`} {...{workspace,actorId,query,token,base,t,language}} reviewSelection={closureReview} onPending={setClosurePending} onBusy={setBusy} onRefresh={refresh} onSaved={result=>{draftCache.current=null;setTab('situation');updated(result);}} />
                     <Evidence key={key} {...{workspace,t,language}} />
                 </Stack></Box>
-                <Box hidden={tab!=='record'}><ContactRecordForm key={`${key}:${retry}`} {...{workspace,actorId,query,token,base,t,draftCache,language}} active={tab==='record'} onBusy={setBusy} onRefresh={refresh} onSaved={result=>{draftCache.current=null;setTab('history');updated(result);}} /></Box>
+                <Box hidden={tab!=='record'}><ContactRecordForm key={`${key}:${retry}`} {...{workspace,actorId,query,token,base,t,draftCache,language}} active={tab==='record'} onPending={setContactPending} onBusy={setBusy} onRefresh={refresh} onSaved={result=>{draftCache.current=null;setTab('history');updated(result);}} /></Box>
                 <Box hidden={tab!=='history'}>{workspace.can_view_history?<ContactHistory key={key} {...{caseId,query,token,base,t,language}} zone={workspace.timezone} epoch={retry} active={tab==='history'} />:<Alert severity="info">{t('contact.noHistoryPermission')}</Alert>}</Box>
                 <Box hidden={tab!=='assignment'}><CaseAssignment key={`${key}:${retry}`} revision={data.revision} {...{caseId,actorId,query,token,base,t}} onRefresh={refresh} onUpdated={updated} /></Box>
             </Stack>}

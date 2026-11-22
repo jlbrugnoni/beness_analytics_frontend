@@ -5,7 +5,7 @@ import {CONTACT_CHANNELS,CONTACT_OUTCOMES,contactPayload,contactPendingKey,conta
 import {ClosureFields} from './CaseClosure';
 import {assignmentFailure} from '@/constants/caseAssignment.mjs';
 
-export default function ContactRecordForm({workspace,actorId,query,token,base,t,onSaved,onRefresh,onBusy,active,draftCache,language}) {
+export default function ContactRecordForm({workspace,actorId,query,token,base,t,onSaved,onRefresh,onBusy,active,draftCache,language,onPending}) {
     const id=workspace.case.id,permissions=workspace.permissions,key=contactPendingKey(actorId,id);
     const [draft,setDraft]=useState(()=>draftCache.current || ({channel:'call',direction:permissions.can_outbound?'outbound':'inbound',mode:workspace.planned_activity_id?'planned':'unscheduled',
         actual:localInput(),outcome:'contacted',notes:'',contact_date:shiftDay(workspace.today),contact_time:'',review_date:shiftDay(workspace.today,2),change_note:'',next_step:'',closure_outcome:'',closure_note:'',purchase_id:'',purchase_note:''}));
@@ -33,6 +33,7 @@ export default function ContactRecordForm({workspace,actorId,query,token,base,t,
         // Recovery acknowledges only the original intent restored on opening.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     },[ready,key,id,url,query,token]);
+    useEffect(()=>{onPending?.(Boolean(intent));},[intent,onPending]);
     const problem=contactProblem(workspace,draft),step=contactStep(workspace,draft),frozen=Boolean(intent) || saving;
     const change=(field,value)=>setDraft(current=>({...current,[field]:value,...(['outcome','direction'].includes(field)?{next_step:'',closure_outcome:'',closure_note:'',purchase_id:'',purchase_note:''}:{})}));
     const save=async()=>{

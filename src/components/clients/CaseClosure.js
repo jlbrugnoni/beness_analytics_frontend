@@ -1,3 +1,4 @@
+import {resolutionDraft} from '@/constants/caseResolution.mjs';
 import {useEffect,useRef,useState} from 'react';
 import axios from 'axios';
 import {Accordion,AccordionDetails,AccordionSummary,Alert,Box,Button,MenuItem,Stack,TextField,Typography} from '@mui/material';
@@ -25,9 +26,10 @@ export function ClosureFields({context,draft,onChange,t,language,disabled=false,
         <TextField multiline minRows={2} required={draft.outcome!=='purchased_renewed'} label={t('close.note')} value={draft.note} disabled={disabled} onChange={e=>onChange({...draft,note:e.target.value})} inputProps={{maxLength:10000}} />
     </Stack>;
 }
-export default function CaseClosure({workspace,actorId,query,token,base,t,language,onSaved,onRefresh,onBusy}) {
+export default function CaseClosure({workspace,actorId,query,token,base,t,language,onSaved,onRefresh,onBusy,onPending,reviewSelection}) {
     const id=workspace.case.id,key=closePendingKey(actorId,id),url=`${base}/api/crm/cases/${id}`;
     const [draft,setDraft]=useState({outcome:'',note:'',purchase_id:''}),[expanded,setExpanded]=useState(false),[intent,setIntent]=useState(null),[ready,setReady]=useState(false),[saving,setSaving]=useState(false),[error,setError]=useState(null),[stale,setStale]=useState(false);
+    const panel=useRef(null);
     const alive=useRef(false),done=useRef(false),busy=useRef(false);
     const success=result=>{
         try{sessionStorage.removeItem(key);}catch{}
@@ -48,6 +50,15 @@ export default function CaseClosure({workspace,actorId,query,token,base,t,langua
         // Recover only the original closure restored when opening this case.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     },[ready,key,id,url,query,token]);
+    useEffect(()=>{onPending?.(Boolean(intent));},[intent,onPending]);
+    useEffect(()=>{
+        if(!ready || intent || saving || stale)return;
+        const suggested=resolutionDraft(workspace,reviewSelection);
+        if(!suggested)return;
+        setDraft(suggested);setExpanded(true);
+        const frame=requestAnimationFrame(()=>panel.current?.scrollIntoView({block:'start',behavior:'auto'}));
+        return ()=>cancelAnimationFrame(frame);
+    },[reviewSelection,workspace,ready,intent,saving,stale]);
     const save=async()=>{
         if(busy.current || !ready || (!intent && (stale || closureProblem(workspace.closure,draft))))return;
         const payload=intent || closePayload(workspace.case.revision,draft,crypto.randomUUID());
@@ -62,7 +73,7 @@ export default function CaseClosure({workspace,actorId,query,token,base,t,langua
         }
     };
     if(!workspace.closure.can_close && !intent)return null;
-    return <Accordion expanded={expanded} onChange={(_,value)=>{if(!saving)setExpanded(value);}} disableGutters elevation={0} sx={{border:'1px solid',borderColor:'divider'}}>
+    return <Accordion ref={panel} expanded={expanded} onChange={(_,value)=>{if(!saving)setExpanded(value);}} disableGutters elevation={0} sx={{border:'1px solid',borderColor:'divider'}}>
         <AccordionSummary expandIcon={<ExpandMoreIcon />}><Typography>{t('close.title')}</Typography></AccordionSummary>
         <AccordionDetails><Box component="form" onSubmit={e=>{e.preventDefault();save();}}><Stack spacing={2}>
             <Typography variant="body2" color="text.secondary">{t('close.help')}</Typography>
