@@ -46,3 +46,13 @@ test('English and Spanish cover queues and operational review reasons',()=>{
  assert.deepEqual(Object.keys(followupBoardTranslations.en).sort(),Object.keys(followupBoardTranslations.es).sort());
  for(const lang of ['en','es'])for(const key of [...BOARD_QUEUES,'mine','unassigned','all','contact_restricted','missing_plan','confirmation_due'])assert.ok(followupBoardTranslations[lang][`board.${key}`]);
 });
+
+test('employee filtering is limited to All cases and resets when scope or ownership changes',()=>{
+ const manager={...access,capabilities:{can_view_other_cases:true}};
+ const view=parseBoardQuery('site=2&studio=20&ownership=all&employee=42&page_today=3',manager);
+ assert.equal(view.employee,'42');assert.equal(new URLSearchParams(boardParams(view,'today')).get('employee'),'42');
+ assert.equal(parseBoardQuery('ownership=all&employee=42',access).employee,'');
+ assert.equal(patchBoard(view,{ownership:'mine'}).employee,'');assert.equal(patchBoard(view,{studio:'21'}).employee,'');
+ const filtered=patchBoard(view,{employee:'43'});assert.equal(filtered.employee,'43');assert.equal(filtered.pages.today,1);
+ assert.equal(parseBoardQuery('ownership=all&employee=not-an-id',manager).employee,'');
+});

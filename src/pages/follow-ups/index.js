@@ -29,7 +29,7 @@ export default function FollowupBoard() {
     const openings=useRef(0);
     const ready=Boolean(router.isReady && token && access.location_scope && canRead);
     const options=locationOptions(access),hasLocations=Boolean(access.location_scope?.has_global_access || options.studios.length);
-    const identity=JSON.stringify([access.user?.id,token,access.capabilities,access.location_scope,view.site,view.studio,view.ownership,view.search]);
+    const identity=JSON.stringify([access.user?.id,token,access.capabilities,access.location_scope,view.site,view.studio,view.ownership,view.search,view.employee]);
     const main=useBoardQueue({enabled:ready && hasLocations,base,token,identity,params:boardParams(view,view.column),epoch});
     const data=main.data,review=view.column==='needs_review';
     const selected=ready && hasLocations && selection?.identity===identity?selection:null;
@@ -81,6 +81,11 @@ export default function FollowupBoard() {
                                 {options.studios.length!==1 && <MenuItem value="">{t('overview.allStudios')}</MenuItem>}
                                 {options.studios.filter(studio=>!view.site || String(studio.site_id)===String(view.site)).map(studio=><MenuItem key={studio.id} value={String(studio.id)}>{studio.name}</MenuItem>)}
                             </TextField>
+                            {canAll && view.ownership==='all' && <TextField select fullWidth size="small" label={t('ops.employee')} SelectProps={{displayEmpty:true}} InputLabelProps={{shrink:true}} value={view.employee || ''} onChange={e=>commit({employee:e.target.value})}>
+                                <MenuItem value="">{t('ops.allEmployees')}</MenuItem>
+                                {(data?.employees || []).map(user=><MenuItem key={user.id} value={String(user.id)}>{user.name}{!user.active?` · ${t('ops.inactive')}`:''}</MenuItem>)}
+                                {view.employee && !data?.employees?.some(user=>String(user.id)===view.employee) && <MenuItem value={view.employee}>{t('ops.selectedEmployee')}</MenuItem>}
+                            </TextField>}
                             <Stack direction="row" gap={1} sx={{minWidth:0}}>
                                 <TextField fullWidth size="small" label={t('board.search')} placeholder={t('board.searchHint')} value={search} onChange={e=>setSearch(e.target.value)} inputProps={{maxLength:200}}
                                     InputProps={{endAdornment:search?<InputAdornment position="end"><IconButton size="small" aria-label={t('board.clearSearch')} onClick={()=>{setSearch('');commit({search:''});}}><CloseIcon fontSize="small" /></IconButton></InputAdornment>:undefined}} />
@@ -88,11 +93,16 @@ export default function FollowupBoard() {
                             </Stack>
                             <Stack direction="row" gap={1}>
                                 <Button startIcon={<RefreshIcon />} onClick={refresh}>{t('board.refresh')}</Button>
-                                <Button onClick={()=>commit({site:'',studio:'',search:'',ownership:view.ownership})}>{t('board.clear')}</Button>
+                                <Button onClick={()=>commit({site:'',studio:'',search:'',ownership:view.ownership,employee:''})}>{t('board.clear')}</Button>
                             </Stack>
                         </Box>
                     </Box>
                 </Paper>
+                <Box><Typography variant="caption" color="text.secondary">{t('ops.currentFilters')}</Typography>
+                    <Box sx={{display:'grid',gridTemplateColumns:{xs:'repeat(2,minmax(0,1fr))',sm:'repeat(4,minmax(0,1fr))'},gap:1}}>
+                        {['overdue','today','needs_review','unassigned'].map(key=><Paper key={key} variant="outlined" sx={{p:1.5}}><Typography variant="body2" color="text.secondary">{t(`ops.${key}`)}</Typography><Typography variant="h5">{data?.summary?.[key] ?? '—'}</Typography></Paper>)}
+                    </Box>
+                </Box>
                 <Stack direction={{xs:'column',sm:'row'}} justifyContent="space-between" alignItems={{xs:'flex-start',sm:'center'}} gap={1}>
                     <Typography variant="body2" color="text.secondary" role="status">{data?fillText(t(data.active_total===1?'board.totalOne':'board.total'),{count:data.active_total}):t(main.error?'board.countUnavailable':'board.loading')}</Typography>
                     <Button variant={review?'contained':'outlined'} color="warning" onClick={()=>commit({column:review?'today':'needs_review'})} aria-pressed={review}>
@@ -100,7 +110,7 @@ export default function FollowupBoard() {
                     </Button>
                 </Stack>
                 <Typography variant="caption" color="text.secondary">{t('board.scope')}</Typography>
-                {data?.active_total===0 && view.ownership==='mine' && <Alert severity="info">{t('board.emptyMine')}</Alert>}
+                {data?.active_total===0 && view.ownership==='mine' && <Alert severity="info">{t(canAll?'ops.emptyMineAll':'board.emptyMine')}</Alert>}
                 {review?<><Alert severity="info">{t('board.reviewHelp')}</Alert>{currentQueue}</>:<>
                     {narrow && <Tabs value={view.column} onChange={(_,column)=>commit({column})} variant="scrollable" scrollButtons="auto" allowScrollButtonsMobile aria-label={t('board.columns')}>
                         {BOARD_COLUMNS.map(column=><Tab key={column} value={column} label={`${t(`board.${column}`)} · ${counts[column] ?? '—'}`} />)}
