@@ -33,3 +33,7 @@ yarn-error.log*
 
 # vercel
 .vercel
+
+# Isolated client follow-up development runtime
+/.next-crm/
+/.next-crm-build/

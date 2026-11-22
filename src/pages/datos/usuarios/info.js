@@ -95,7 +95,7 @@ export default function UserInfoPage() {
                                 )}
                             </Stack>
 
-                            <Typography variant="h6" className={styles.infoLabel}>Allowed Sites:</Typography>
+                            <Typography variant="h6" className={styles.infoLabel}>{t("access.entireSites")}:</Typography>
                             <Stack direction="row" gap={1} flexWrap="wrap">
                                 {accessProfile?.allowed_site_names?.length ? (
                                     accessProfile.allowed_site_names.map((siteName) => (
@@ -106,7 +106,7 @@ export default function UserInfoPage() {
                                 )}
                             </Stack>
 
-                            <Typography variant="h6" className={styles.infoLabel}>Allowed Studios:</Typography>
+                            <Typography variant="h6" className={styles.infoLabel}>{t("access.additionalStudios")}:</Typography>
                             <Stack direction="row" gap={1} flexWrap="wrap">
                                 {accessProfile?.allowed_studio_names?.length ? (
                                     accessProfile.allowed_studio_names.map((studioName) => (
@@ -130,6 +130,11 @@ export default function UserInfoPage() {
                                 ))}
                             </Stack>
 
+                            <Typography variant="h6">{t("access.effectiveStudios")}</Typography>
+                            <Stack direction="row" useFlexGap flexWrap="wrap" gap={1}>
+                                {(accessProfile?.effective_access?.effective_allowed_studios || []).map(studio =>
+                                    <Chip key={studio.id} label={`${studio.site_name} — ${studio.name}`} />)}
+                            </Stack>
                             <AccessSummary access={accessProfile?.effective_access} />
                             <Typography variant="h6" className={styles.infoLabel}>Fecha de Registro:</Typography>
                             <Typography variant="body1">{new Date(user.date_joined).toLocaleDateString()}</Typography>

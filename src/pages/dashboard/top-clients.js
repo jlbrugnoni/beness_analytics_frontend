@@ -1,3 +1,4 @@
+import useScopedLocationFilters from "@/hooks/useScopedLocationFilters";
 import Head from "next/head";
 import { useRouter } from "next/router";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -8,6 +9,7 @@ import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 
 import MainPage from "@/pages/mainPage";
 import useFetchToken from "@/components/useFetchUserId";
+import useAccess from "@/hooks/useAccess";
 import useI18n from "@/hooks/useI18n";
 import styles from "@/styles/tablePage.module.css";
 
@@ -103,7 +105,9 @@ function RankingCard({ title, rows, formatValue, onSelect, t }) {
                         <Button
                             key={row.client_id}
                             color="inherit"
-                            onClick={() => onSelect(row.client_id)}
+                            component={onSelect ? "button" : "div"}
+                            tabIndex={onSelect ? 0 : -1}
+                            onClick={onSelect ? () => onSelect(row.client_id) : undefined}
                             style={{
                                 display: "grid",
                                 gridTemplateColumns: "28px minmax(0, 1fr) auto",
@@ -132,6 +136,7 @@ function RankingCard({ title, rows, formatValue, onSelect, t }) {
 export default function TopClientsPage() {
     const router = useRouter();
     const token = useFetchToken();
+    const access = useAccess();
     const { t } = useI18n();
     const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
     const [filters, setFilters] = useState(defaultFilters);
@@ -145,6 +150,8 @@ export default function TopClientsPage() {
     const [hydrated, setHydrated] = useState(false);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
+
+    useScopedLocationFilters({filters, setFilters, appliedFilters, setAppliedFilters});
 
     useEffect(() => {
         if (!router.isReady) return;
@@ -246,10 +253,12 @@ export default function TopClientsPage() {
         )
         : filtersData.studios;
 
-    const openClient = (clientId) => router.push({
+    const openClient = (clientId) => access.capabilities?.can_view_client_profiles && router.push({
         pathname: "/clients/[id]",
         query: {
             id: clientId,
+            site: appliedFilters.site || "",
+            studio: appliedFilters.studio || "",
             period: appliedFilters.metric_period,
             month: appliedFilters.month,
             return_to: router.asPath,
@@ -409,7 +418,7 @@ export default function TopClientsPage() {
                                         ? rankings[key]
                                         : []}
                                     formatValue={formatter}
-                                    onSelect={openClient}
+                                    onSelect={access.capabilities?.can_view_client_profiles ? openClient : undefined}
                                     t={t}
                                 />
                             ))}

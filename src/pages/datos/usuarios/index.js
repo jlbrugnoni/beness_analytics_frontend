@@ -1,3 +1,4 @@
+import {userPageIndex, userPageRows} from "@/constants/userPagination.mjs";
 import MainPage from "../../mainPage";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/router";
@@ -18,7 +19,7 @@ export default function UsersTable() {
     const permissions = usePermissions();
     const access = useAccess();
     const canManageUsers = Boolean(access.capabilities?.can_manage_users);
-    const [totalCount, setTotalCount] = useState(0);
+
     const [page, setPage] = useState(0);
     const [rowsPerPage, setRowsPerPage] = useState(15);
 
@@ -28,14 +29,18 @@ export default function UsersTable() {
                 const response = await axios.get(`${backendUrl}/api/data/users/`, {
                     headers: { Authorization: `Token ${token}` },
                 });
-                setUsersData(response.data);                
-                setTotalCount(response.data.length || 0);
+                setUsersData(response.data);
+
             } catch (error) {
                 console.error("Error fetching users:", error);
             }
         };
         if (token) fetchUsersData();
-    }, [token]);
+    }, [token, backendUrl]);
+
+    useEffect(() => {
+        setPage(current => userPageIndex(current, usersData.length, rowsPerPage));
+    }, [usersData.length, rowsPerPage]);
 
     const handleDelete = async (id) => {
         try {
@@ -72,7 +77,7 @@ export default function UsersTable() {
 
             </div>
             <TableComponent
-                data={usersData}
+                data={userPageRows(usersData, page, rowsPerPage)}
                 entityName="Usuarios"
                 columns={[
                     {
@@ -104,7 +109,7 @@ export default function UsersTable() {
                 onDelete={canManageUsers ? handleDelete : null}
                 canDeleteRow={(row) => !row.is_superuser}
 
-                totalCount={totalCount} 
+                totalCount={usersData.length}
                 page={page}
                 rowsPerPage={rowsPerPage}
                 onPageChange={handlePageChange}

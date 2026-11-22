@@ -10,6 +10,7 @@ import benessLogo from "../images/beness-logo.png";
 import AssessmentIcon from "@mui/icons-material/Assessment";
 import CloudUploadIcon from "@mui/icons-material/CloudUpload";
 import DashboardIcon from "@mui/icons-material/Dashboard";
+import ViewKanbanIcon from "@mui/icons-material/ViewKanban";
 import EventNoteIcon from "@mui/icons-material/EventNote";
 import HomeIcon from "@mui/icons-material/Home";
 import LogoutIcon from "@mui/icons-material/Logout";
@@ -35,20 +36,23 @@ import usePermissions from "@/hooks/usePermissions";
 import useAccess, { storeAccess } from "@/hooks/useAccess";
 import useI18n from "@/hooks/useI18n";
 import useFetchUserInfo from "@/components/useFetchUserInfo";
+import {analyticsRequirement, meetsCapabilityRequirement} from "@/constants/analyticsRoutes.mjs";
+import Alert from "@mui/material/Alert";
 import routePermissions from "@/constants/routePermissions";
 
 
 const navItems = [
     { href: "/home", labelKey: "nav.home", key: "home", icon: HomeIcon },
-    { href: "/dashboard", labelKey: "nav.dashboard", key: "dashboard", icon: DashboardIcon },
+    { anyCapabilities: ["can_view_monthly_dashboard", "can_view_weekly_dashboard", "can_view_attendance_dashboard", "can_view_occupancy_dashboard", "can_view_retention_dashboard", "can_view_conversion_dashboard", "can_view_revenue_dashboard", "can_view_client_rankings", "can_view_weekly_report"], href: "/dashboard", labelKey: "nav.dashboard", key: "dashboard", icon: DashboardIcon },
     { href: "/finance", labelKey: "nav.finance", key: "finance", icon: AccountBalanceIcon, finance: true },
-    { href: "/clients", labelKey: "nav.clients", key: "clients", icon: PeopleIcon },
-    { href: "/retention", labelKey: "nav.retention", key: "retention", icon: ReplayIcon },
-    { href: "/schedule", labelKey: "nav.schedule", key: "schedule", icon: EventNoteIcon },
+    { capability: "can_view_client_dashboard", href: "/clients", labelKey: "nav.clients", key: "clients", icon: PeopleIcon },
+    { capability: "can_view_followup_cases", href: "/follow-ups", labelKey: "nav.followups", key: "followups", icon: ViewKanbanIcon },
+    { allCapabilities: ["can_view_retention_dashboard", "can_view_client_profiles"], href: "/retention", labelKey: "nav.retention", key: "retention", icon: ReplayIcon },
+    { capability: "can_view_schedule", href: "/schedule", labelKey: "nav.schedule", key: "schedule", icon: EventNoteIcon },
     { href: "/uploads", labelKey: "nav.uploads", key: "uploads", icon: CloudUploadIcon, capability: "can_upload_data" },
     { href: "/imported", labelKey: "nav.imported", key: "imported", icon: AssessmentIcon, capability: "can_upload_data" },
-    { href: "/data", labelKey: "nav.data", key: "data", icon: StorageIcon },
-    { href: "/manual", labelKey: "nav.manual", key: "manual", icon: MenuBookIcon },
+    { capability: "can_view_data", href: "/data", labelKey: "nav.data", key: "data", icon: StorageIcon },
+    { capability: "can_view_manual", href: "/manual", labelKey: "nav.manual", key: "manual", icon: MenuBookIcon },
     { href: "/settings", labelKey: "nav.settings", key: "settings", icon: SettingsIcon },
 ];
 
@@ -76,7 +80,8 @@ export default function MainPage({ children }) {
         if (requirement.permission) return permissions?.includes(requirement.permission);
         if (requirement.finance) return Boolean(access.finance?.can_enter &&
             (!requirement.capability || access.capabilities?.[requirement.capability]));
-        if (requirement.capability) return Boolean(access.capabilities?.[requirement.capability]);
+        if (requirement.capability || requirement.anyCapabilities || requirement.allCapabilities)
+            return meetsCapabilityRequirement(requirement, access.capabilities);
         return true;
     };
 
@@ -134,24 +139,24 @@ export default function MainPage({ children }) {
     }, [router.pathname]);
 
     useEffect(() => {
-        if (!permissions) return;
+        if (!permissions || !showPage) return;
 
         const cleanPath = router.asPath.split("?")[0];
         const matchedPath = Object.keys(routePermissions)
             .sort((a, b) => b.length - a.length)
             .find((path) => cleanPath.startsWith(path));
 
-        const requirement = matchedPath ? routePermissions[matchedPath] : null;
+        const requirement = analyticsRequirement(cleanPath) || (matchedPath ? routePermissions[matchedPath] : null);
         if (!hasRouteRequirement(requirement)) {
             setPermissionsChecked(false);
             router.push("/home");
         } else {
             setPermissionsChecked(true);
         }
-    }, [permissions, access, router.asPath]);
+    }, [permissions, access, router.asPath, showPage]);
 
     useEffect(() => {
-        if (!showPage || clientSearchInput.trim().length < 2) {
+        if (!showPage || !access.capabilities?.can_view_client_profiles || clientSearchInput.trim().length < 2) {
             setClientSearchOptions([]);
             setClientSearchLoading(false);
             return undefined;
@@ -179,7 +184,7 @@ export default function MainPage({ children }) {
         }, 350);
 
         return () => clearTimeout(timeoutId);
-    }, [backendUrl, clientSearchInput, showPage]);
+    }, [backendUrl, clientSearchInput, showPage, access.capabilities?.can_view_client_profiles]);
 
     if (isLoading || !showPage || !permissions || !permissionsChecked) {
         return null;
@@ -238,7 +243,7 @@ export default function MainPage({ children }) {
                     <IconButton onClick={handleHamburger} size="small" className={styles.hamburger}>
                         <MenuIcon />
                     </IconButton>
-                    <Autocomplete
+                    {access.capabilities?.can_view_client_profiles && <Autocomplete
                         className={styles.clientSearch}
                         size="small"
                         options={clientSearchOptions}
@@ -281,7 +286,7 @@ export default function MainPage({ children }) {
                                 </div>
                             </li>
                         )}
-                    />
+                    />}
                 </div>
 
                 <Image
@@ -382,7 +387,8 @@ export default function MainPage({ children }) {
                     </List>
                 </nav>
 
-                <main className={styles.main}>{children}</main>
+                <main className={styles.main}>{(router.pathname.startsWith("/dashboard") || router.pathname.startsWith("/retention")) && <Alert severity="info" sx={{m: 2}}>{t("access.analyticsScopeNotice")}</Alert>}
+                {children}</main>
             </div>
         </>
     );

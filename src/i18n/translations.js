@@ -1,3 +1,21 @@
+import {reasonUpdateTranslations} from './reasonUpdate.mjs';
+import {awaitingRepliesTranslations} from './awaitingReplies.mjs';
+import {sharedWorkflowTranslations} from "./sharedWorkflow.mjs";
+import {completedCasesTranslations} from "./completedCases.mjs";
+import {operationalOverviewTranslations} from "./operationalOverview.mjs";
+import {sourceFreshnessTranslations} from "./sourceFreshness.mjs";
+import {simpleFollowupTranslations} from "./simpleFollowup.mjs";
+import {purchaseReviewTranslations} from "./purchaseReview.mjs";
+import {caseResolutionTranslations} from "./caseResolution.mjs";
+import {caseComparisonTranslations} from "./caseComparison.mjs";
+import {caseClosureTranslations} from "./caseClosure.mjs";
+import {contactWorkspaceTranslations} from "./contactWorkspace.mjs";
+import {followupBoardTranslations} from "./followupBoard.mjs";
+import {caseAssignmentTranslations} from "./caseAssignment.mjs";
+import {caseCreationTranslations} from "./caseCreation.mjs";
+import {clientFollowupTranslations} from "./clientFollowup.mjs";
+import { clientOverviewTranslations } from "./clientOverview.mjs";
+import { crmAccessTranslations } from "./crmAccess";
 import { financeTranslations } from "./finance";
 
 export const DEFAULT_LANGUAGE = "en";
@@ -11,6 +29,33 @@ export const languages = [
 
 export const translations = {
     en: {
+        ...clientOverviewTranslations.en,
+        ...clientFollowupTranslations.en,
+        ...caseCreationTranslations.en,
+        ...caseAssignmentTranslations.en,
+        ...followupBoardTranslations.en,
+        ...contactWorkspaceTranslations.en,
+        ...caseClosureTranslations.en,
+        ...caseComparisonTranslations.en,
+        ...caseResolutionTranslations.en,
+        ...purchaseReviewTranslations.en,
+        ...simpleFollowupTranslations.en,
+        ...sourceFreshnessTranslations.en,
+        ...operationalOverviewTranslations.en,
+        ...completedCasesTranslations.en,
+        ...sharedWorkflowTranslations.en,
+        ...awaitingRepliesTranslations.en,
+        ...reasonUpdateTranslations.en,
+        "access.analyticsScopeNotice": "Totals and client history include only your authorized studios and selected filters. Spending is calculated within that scope.",
+        "access.entireSites": "Entire sites (all current and future studios)",
+        "access.additionalStudios": "Individually selected studios",
+        "access.scopePreview": "Studio scope preview",
+        "access.effectiveStudios": "Authorized studios",
+        "access.noStudios": "No studios authorized",
+        "access.locationHelp": "Entire sites and individually selected studios are combined. A site shown as a parent in navigation grants no additional access. Site-wide or unattributed records require an explicit entire-site grant.",
+        "access.globalScopeHelp": "This account has legacy global Admin or technical superuser scope. Location selections do not narrow that existing global scope.",
+
+        ...crmAccessTranslations.en,
         "roomIdentity.title": "Room names and aliases",
         "roomIdentity.help": "For a renamed room, link the new report name to the existing room. Names are remembered only within that studio.",
         "roomIdentity.error": "Could not update room identity.",
@@ -762,6 +807,33 @@ export const translations = {
         "weekdaysShort.sunday": "Sun",
     },
     es: {
+        ...clientOverviewTranslations.es,
+        ...clientFollowupTranslations.es,
+        ...caseCreationTranslations.es,
+        ...caseAssignmentTranslations.es,
+        ...followupBoardTranslations.es,
+        ...contactWorkspaceTranslations.es,
+        ...caseClosureTranslations.es,
+        ...caseComparisonTranslations.es,
+        ...caseResolutionTranslations.es,
+        ...purchaseReviewTranslations.es,
+        ...simpleFollowupTranslations.es,
+        ...sourceFreshnessTranslations.es,
+        ...operationalOverviewTranslations.es,
+        ...completedCasesTranslations.es,
+        ...sharedWorkflowTranslations.es,
+        ...awaitingRepliesTranslations.es,
+        ...reasonUpdateTranslations.es,
+        "access.analyticsScopeNotice": "Los totales y el historial incluyen solo los estudios autorizados y los filtros seleccionados. El gasto se calcula dentro de ese alcance.",
+        "access.entireSites": "Sitios completos (todos los estudios actuales y futuros)",
+        "access.additionalStudios": "Estudios seleccionados individualmente",
+        "access.scopePreview": "Vista previa del alcance por estudio",
+        "access.effectiveStudios": "Estudios autorizados",
+        "access.noStudios": "Sin estudios autorizados",
+        "access.locationHelp": "Se combinan los sitios completos y los estudios seleccionados. Un sitio mostrado como contenedor en la navegación no concede acceso adicional. Los registros de todo el sitio o sin estudio requieren permiso explícito de sitio completo.",
+        "access.globalScopeHelp": "Esta cuenta tiene acceso global de Admin anterior o superusuario técnico. La selección de ubicaciones no limita ese acceso global existente.",
+
+        ...crmAccessTranslations.es,
         "roomIdentity.title": "Nombres y alias de salas",
         "roomIdentity.help": "Si una sala cambió de nombre, vincula el nombre del informe a la sala existente. Los alias solo se aplican a ese estudio.",
         "roomIdentity.error": "No se pudo actualizar la identidad de la sala.",

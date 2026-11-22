@@ -22,7 +22,6 @@ export default function LoginPage() {
       password: password,
     };
 
-    console.log("Login form data:", loginForm);
 
     // if (username === "admin" && password === "admin") {
     //   router.push("/mainPage");

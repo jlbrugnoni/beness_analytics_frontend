@@ -10,13 +10,15 @@ import { languages } from "@/i18n/translations";
 import useI18n from "@/hooks/useI18n";
 import { Alert } from "@mui/material";
 import { storeAccess } from "@/hooks/useAccess";
+import LocationScopeSummary from "@/components/LocationScopeSummary";
 import AccessSummary from "@/components/AccessSummary";
 import { fetchApiRows } from "@/utils/fetchApiRows";
-import { capabilityFormFields, emptyFinanceCapabilities, financeCapabilityValues } from "@/constants/accessCapabilities";
+import { financeCapabilityValues, featureCapabilityValues, emptyFinanceCapabilities, emptyFeatureCapabilities, previewUserAccess } from "@/constants/accessCapabilities";
 
 
 const emptyAccessData = {
     ...emptyFinanceCapabilities,
+    ...emptyFeatureCapabilities,
     language: "en",
     allowed_sites: [],
     allowed_studios: [],
@@ -80,6 +82,7 @@ const EditUserPage = () => {
 
         return {
             ...financeCapabilityValues(profile),
+            ...featureCapabilityValues(profile),
             first_name: userResponse.data.first_name || "",
             last_name: userResponse.data.last_name || "",
             username: userResponse.data.username || "",
@@ -113,18 +116,11 @@ const EditUserPage = () => {
     };
 
     const buildAccessProfile = (formData) => ({
-            ...financeCapabilityValues(formData),
             ...(profileRevision ? { expected_revision: profileRevision } : {}),
             user: Number(id),
             language: formData.language || "en",
             allowed_sites: formData.allowed_sites || [],
             allowed_studios: formData.allowed_studios || [],
-            can_view_money: Boolean(formData.can_view_money),
-            can_upload_data: Boolean(formData.can_upload_data),
-            can_edit_data: Boolean(formData.can_edit_data),
-            can_reset_data: Boolean(formData.can_reset_data),
-            can_manage_users: Boolean(formData.can_manage_users),
-            can_view_admin_logs: Boolean(formData.can_view_admin_logs),
         });
 
     const handleSubmit = async (formData, setError, setSuccess) => {
@@ -183,9 +179,9 @@ const EditUserPage = () => {
                     { label: "Nombre de Usuario", name: "username" },
                     { label: "Language", name: "language", type: "select", options: languages },
                     { label: "Groups", name: "groups", type: "multiselect", options: groupOptions },
-                    { label: "Allowed Sites", name: "allowed_sites", type: "multiselect", options: siteOptions },
-                    { label: "Allowed Studios", name: "allowed_studios", type: "multiselect", options: studioOptions },
-                    ...capabilityFormFields(t),
+                    { label: t("access.entireSites"), name: "allowed_sites", type: "multiselect", options: siteOptions },
+                    { label: t("access.additionalStudios"), name: "allowed_studios", type: "multiselect", options: studioOptions },
+
                     ...(canChangePassword
                         ? [
                             { label: "Nueva Contraseña (Opcional)", name: "new_password", type: "password" },
@@ -204,10 +200,15 @@ const EditUserPage = () => {
                     ...emptyAccessData,
                 }}
                 fetchData={fetchUserData}
+                renderFooter={(data) => <>
+                    <LocationScopeSummary data={data} studios={studios} globalAccess={isSuperuser || availableGroups.some(g => g.name === "Admin" && (data.groups || []).includes(g.id))} />
+                    <AccessSummary preview access={previewUserAccess(data,
+                    availableGroups.filter(g => (data.groups || []).includes(g.id)),
+                    {superuser: isSuperuser, active: effectiveAccess?.active !== false})} /></>}
                 onSubmit={handleSubmit}
                 onCancel={() => router.push("/datos/usuarios")}
             />
-            <AccessSummary access={effectiveAccess} />
+
         </MainPage>
     );
 };

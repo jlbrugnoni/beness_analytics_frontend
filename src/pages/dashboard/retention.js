@@ -1,3 +1,4 @@
+import useScopedLocationFilters from "@/hooks/useScopedLocationFilters";
 import Head from "next/head";
 import Link from "next/link";
 import { useRouter } from "next/router";
@@ -273,7 +274,7 @@ export default function RetentionPage() {
             const [dashboardResponse, trendResponse, tablesResponse] = await Promise.all([
                 axios.get(`${backendUrl}/api/data/analytics/dashboard/monthly/?${queryString}`, authHeaders),
                 axios.get(`${backendUrl}/api/data/analytics/dashboard/monthly/trends/?${queryString}`, authHeaders),
-                axios.get(`${backendUrl}/api/data/analytics/dashboard/monthly/retention-tables/?${queryString}`, authHeaders),
+                access.capabilities?.can_view_client_profiles ? axios.get(`${backendUrl}/api/data/analytics/dashboard/monthly/retention-tables/?${queryString}`, authHeaders) : Promise.resolve({data: {tables: {}}}),
             ]);
             const dashboardData = dashboardResponse.data;
             setRetention(dashboardData.current.retention);
@@ -286,6 +287,8 @@ export default function RetentionPage() {
             setLoading(false);
         }
     };
+
+    useScopedLocationFilters({filters, setFilters, onNormalize: () => setPeriodNavigationVersion(v => v + 1)});
 
     useEffect(() => {
         fetchLookups().catch(() => {});
@@ -331,7 +334,7 @@ export default function RetentionPage() {
     useEffect(() => {
         if (!filtersHydrated) return;
         fetchDashboard();
-    }, [token, periodNavigationVersion, filtersHydrated]);
+    }, [token, periodNavigationVersion, filtersHydrated, access.capabilities?.can_view_client_profiles]);
 
     // ─── Handlers ─────────────────────────────────────────────────────────────
 
@@ -369,7 +372,7 @@ export default function RetentionPage() {
         try {
             const response = await axios.get(
                 `${backendUrl}/api/data/analytics/retention-followup/${row.id}/activity/`,
-                authHeaders,
+                {...authHeaders, params: {site: filters.site || undefined, studio: filters.studio || undefined}},
             );
             setActivityDetails(response.data);
         } catch (err) {
@@ -392,7 +395,7 @@ export default function RetentionPage() {
                 : `retention-followup/${row.id}/purchase-history`;
             const response = await axios.get(
                 `${backendUrl}/api/data/analytics/${historyPath}/`,
-                authHeaders,
+                {...authHeaders, params: {site: filters.site || undefined, studio: filters.studio || undefined}},
             );
             setHistoryDetails(response.data);
         } catch (err) {
@@ -578,7 +581,7 @@ export default function RetentionPage() {
                                 { label: t("dashboard.kpi.attendingPaid"), value: formatNumber(retention?.not_renewed_attending_paid) },
                             ]}
                             action={(
-                                <Link href={retentionFollowUpHref}>
+                                access.capabilities?.can_view_client_profiles && <Link href={retentionFollowUpHref}>
                                     <Button variant="outlined" size="small">{t("dashboard.actions.openFollowUpList")}</Button>
                                 </Link>
                             )}
@@ -610,7 +613,7 @@ export default function RetentionPage() {
                         </Alert>
                     )}
 
-                    <Paper style={{ padding: "16px" }}>
+                    {access.capabilities?.can_view_client_profiles && <Paper style={{ padding: "16px" }}>
                         <h2 style={{ marginTop: 0 }}>{t("dashboard.modal.retentionDetailTables")}</h2>
                         <Tabs
                             value={activeRetentionTable}
@@ -664,12 +667,12 @@ export default function RetentionPage() {
                                 />
                             </>
                         )}
-                    </Paper>
+                    </Paper>}
 
                     <div>
-                        <Link href={retentionFollowUpHref}>
+                        {access.capabilities?.can_view_client_profiles && <Link href={retentionFollowUpHref}>
                             <Button variant="outlined">{t("dashboard.actions.openRetentionFollowUp")}</Button>
-                        </Link>
+                        </Link>}
                     </div>
                 </div>
             </div>
