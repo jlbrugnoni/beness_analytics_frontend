@@ -12,3 +12,13 @@ test('return links only permit known local lists and retain exact filters',()=>{
     assert.equal(profileReturn('/clients/directory?studio=18'),'/clients/directory?studio=18');
     assert.equal(profileReturn('/dashboard/top-clients?month=2026-10'),'/dashboard/top-clients?month=2026-10');
 });
+
+test('current membership validity uses today, independently of the analysis month',async()=>{
+    const {membershipValidity}=await import('../src/constants/clientProfile.mjs');
+    const purchase={date:'2026-11-01',activation_date:'2026-11-01',expiration_date:'2026-11-21'};
+    assert.equal(membershipValidity(purchase,'2026-11-21'),'active');
+    assert.equal(membershipValidity(purchase,'2026-11-22'),'expired');
+    assert.equal(membershipValidity(purchase,'2026-10-31'),'upcoming');
+    assert.equal(membershipValidity({...purchase,expiration_date:null},'2026-11-21'),'unknown');
+    assert.equal(membershipValidity({...purchase,expiration_date:'2026-10-01'},'2026-11-21'),'unknown');
+});

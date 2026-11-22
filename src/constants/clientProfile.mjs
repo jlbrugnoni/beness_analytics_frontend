@@ -12,3 +12,12 @@ export function profileReturn(value) {
     const path=value.split('?')[0];
     return path==='/clients' || path==='/clients/directory' || path==='/dashboard/top-clients' ? value : '/clients';
 }
+
+export function membershipValidity(purchase,asOf) {
+    if(!purchase || !/^\d{4}-\d{2}-\d{2}$/.test(asOf || ''))return 'unknown';
+    const starts=purchase.activation_date || purchase.date,ends=purchase.expiration_date;
+    if(starts && ends && starts>ends)return 'unknown';
+    if(starts && starts>asOf || purchase.date && purchase.date>asOf)return 'upcoming';
+    if(ends && ends<asOf)return 'expired';
+    return starts && ends && starts<=asOf && asOf<=ends?'active':'unknown';
+}

@@ -80,6 +80,7 @@ export default function Settings() {
                             </div>
                         </Paper>
                     )}
+                    {access.capabilities?.can_manage_followup_settings && <Paper style={{padding:18,display:'grid',gap:10}}><h2 style={{margin:0}}>{t('shared.studios')}</h2><p style={{margin:0}}>{t('shared.settingsHelp')}</p><div><Button component={Link} href="/settings/studios" variant="outlined">{t('shared.workflow')}</Button></div></Paper>}
                     {canManageUsers && (
                         <Paper style={{ padding: "18px", display: "grid", gap: "10px" }}>
                             <h2 style={{ margin: 0 }}>{t("settings.userManagement")}</h2>

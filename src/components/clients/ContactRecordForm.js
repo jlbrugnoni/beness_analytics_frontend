@@ -2,7 +2,7 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import {useEffect,useRef,useState} from 'react';
 import axios from 'axios';
 import {Accordion,AccordionDetails,AccordionSummary,Alert,Box,Button,MenuItem,Stack,TextField,Typography} from '@mui/material';
-import {defaultContactNext,CONTACT_CHANNELS,CONTACT_OUTCOMES,contactPayload,contactPendingKey,contactProblem,contactStep,nextContactOptions,localInput,readContactPending,shiftDay} from '@/constants/contactWorkspace.mjs';
+import {defaultContactNext,CONTACT_CHANNELS,contactOutcomeOptions,canAwaitReply,contactPayload,contactPendingKey,contactProblem,contactStep,nextContactOptions,localInput,readContactPending,shiftDay} from '@/constants/contactWorkspace.mjs';
 import {ClosureFields} from './CaseClosure';
 import {assignmentFailure} from '@/constants/caseAssignment.mjs';
 
@@ -37,7 +37,11 @@ export default function ContactRecordForm({workspace,actorId,query,token,base,t,
     },[ready,key,id,url,query,token]);
     useEffect(()=>{onPending?.(Boolean(intent));},[intent,onPending]);
     const problem=contactProblem(workspace,draft),step=contactStep(workspace,draft),frozen=Boolean(intent) || saving || blocked;
-    const change=(field,value)=>setDraft(current=>({...current,[field]:value,...(['outcome','direction'].includes(field)?{next_step:'',closure_outcome:'',closure_note:'',purchase_id:'',purchase_note:''}:{})}));
+    const change=(field,value)=>setDraft(current=>{
+        const next={...current,[field]:value,...(['channel','outcome','direction'].includes(field)?{next_step:'',closure_outcome:'',closure_note:'',purchase_id:'',purchase_note:''}:{})};
+        if(next.outcome==='awaiting_reply' && !canAwaitReply(next))next.outcome='contacted';
+        return next;
+    });
     const save=async()=>{
         if(busy.current || !ready || (!intent && (blocked || problem || stale)))return;
         const payload=intent || contactPayload(workspace,draft,crypto.randomUUID());
@@ -58,9 +62,9 @@ export default function ContactRecordForm({workspace,actorId,query,token,base,t,
         {intent && <Alert severity="info"><Typography>{t(`contact.channel.${intent.channel}`)} · {t(`contact.outcome.${intent.outcome}`)} · {intent.occurred_at}</Typography><Typography sx={{whiteSpace:'pre-wrap'}}>{intent.notes}</Typography></Alert>}
         {!intent && <>
             <TextField select size="small" label={t('contact.channel')} value={draft.channel} disabled={frozen} onChange={e=>change('channel',e.target.value)}>{CONTACT_CHANNELS.map(value=><MenuItem key={value} value={value}>{t(`contact.channel.${value}`)}</MenuItem>)}</TextField>
-            <TextField select size="small" label={t('contact.outcome')} value={draft.outcome} disabled={frozen} onChange={e=>change('outcome',e.target.value)}>{CONTACT_OUTCOMES.map(value=><MenuItem key={value} value={value}>{t(`contact.outcome.${value}`)}</MenuItem>)}</TextField>
+            <TextField select size="small" label={t('contact.outcome')} value={draft.outcome} disabled={frozen} onChange={e=>change('outcome',e.target.value)}>{contactOutcomeOptions(draft).map(value=><MenuItem key={value} value={value}>{t(`contact.outcome.${value}`)}</MenuItem>)}</TextField>
             <TextField multiline minRows={3} label={t('contact.notes')} value={draft.notes} required={['other','do_not_contact','already_bought'].includes(draft.outcome)} disabled={frozen} onChange={e=>change('notes',e.target.value)} inputProps={{maxLength:10000}} />
-            {!['do_not_contact','already_bought'].includes(draft.outcome) && <TextField select required label={t('contact.next')} value={nextContactOptions(workspace,draft).includes(draft.next_step)?draft.next_step:''} disabled={frozen} onChange={e=>change('next_step',e.target.value)}>
+            {!['do_not_contact','already_bought','awaiting_reply'].includes(draft.outcome) && <TextField select required label={t('contact.next')} value={nextContactOptions(workspace,draft).includes(draft.next_step)?draft.next_step:''} disabled={frozen} onChange={e=>change('next_step',e.target.value)}>
                 <MenuItem value="" disabled>{t('contact.chooseNext')}</MenuItem>
                 {nextContactOptions(workspace,draft).map(value=><MenuItem key={value} value={value}>{t(`contact.${value}`)}</MenuItem>)}
             </TextField>}
@@ -72,8 +76,9 @@ export default function ContactRecordForm({workspace,actorId,query,token,base,t,
             </Box>}
             {step==='await_confirmation' && <>{draft.outcome!=='already_bought' && <TextField required multiline minRows={2} label={t('close.purchaseDetails')} value={draft.purchase_note || ''} disabled={frozen} onChange={e=>change('purchase_note',e.target.value)} inputProps={{maxLength:10000}} />}<Alert severity="info">{t(draft.outcome==='already_bought'?'contact.purchaseHelp':'close.reviewHelp')}</Alert><TextField type="date" required label={t('contact.reviewDate')} value={draft.review_date} disabled={frozen} onChange={e=>change('review_date',e.target.value)} InputLabelProps={{shrink:true}} /></>}
             {step==='restrict' && <Alert severity="warning">{t('contact.restrictHelp')}</Alert>}
-            {step==='preserve' && <Alert severity="info">{t('contact.preserveHelp')}</Alert>}
-            {permissions.requires_change_note && ['schedule','await_confirmation'].includes(step) && <TextField required label={t('contact.changeNote')} value={draft.change_note} disabled={frozen} onChange={e=>change('change_note',e.target.value)} inputProps={{maxLength:10000}} />}
+            {draft.outcome==='awaiting_reply' && <Typography variant="body2" color="text.secondary">{t('reply.sentHelp')}</Typography>}
+            {step==='preserve' && draft.outcome!=='awaiting_reply' && <Alert severity="info">{t('contact.preserveHelp')}</Alert>}
+            {permissions.requires_change_note && (['schedule','await_confirmation'].includes(step) || draft.outcome==='awaiting_reply') && <TextField required label={t('contact.changeNote')} value={draft.change_note} disabled={frozen} onChange={e=>change('change_note',e.target.value)} inputProps={{maxLength:10000}} />}
             <Accordion disableGutters elevation={0}><AccordionSummary expandIcon={<ExpandMoreIcon />}><Typography variant="body2">{t('simple.moreContact')}</Typography></AccordionSummary><AccordionDetails><Stack spacing={2}>
             <Box sx={{display:'grid',gridTemplateColumns:{xs:'1fr',sm:'1fr 1fr'},gap:2}}>
                 <TextField select size="small" label={t('contact.direction')} value={draft.direction} disabled={frozen} onChange={e=>change('direction',e.target.value)}>

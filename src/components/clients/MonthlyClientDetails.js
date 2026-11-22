@@ -38,7 +38,6 @@ export default function MonthlyClientDetails({row, month, open, onClose, onProfi
             <Stack direction="row" flexWrap="wrap" alignItems="center" gap={1}>
                 <Typography component="span" variant="h6">{row.client}</Typography>
                 <Chip size="small" color={categoryColor(row.category)} label={t(`overview.category.${row.category}`)} />
-                {row.is_provisional && <Chip size="small" variant="outlined" label={t('overview.provisional')} />}
             </Stack>
             <Typography variant="body2" color="text.secondary">{row.site} · {row.mindbody_id || '—'}</Typography>
         </DialogTitle>
@@ -73,7 +72,7 @@ export default function MonthlyClientDetails({row, month, open, onClose, onProfi
                             <Divider />
                             {member && <Box>
                                 <Typography fontWeight={600}>{t('overview.membershipInformation')}</Typography>
-                                <Purchase purchase={membership.source_purchase} {...{t,language,canViewMoney}} currency={row.selected_month.currency} />
+                                <Purchase purchase={membership.source_purchase || membership.latest_purchase_in_month} {...{t,language,canViewMoney}} currency={row.selected_month.currency} />
                             </Box>}
                             {row.membership_status==='not_renewed' && <Box>
                                 <Typography fontWeight={600}>{t('overview.notRenewedActivity')}</Typography>
@@ -108,9 +107,10 @@ export default function MonthlyClientDetails({row, month, open, onClose, onProfi
                                     <Fact label={t('overview.trialBookings')}>{trial.bookings}</Fact>
                                     <Fact label={t('overview.trialAttended')}>{trial.attended_count}</Fact>
                                     {trial.attended_count>0 && <Fact label={t('overview.firstTrial')}>{fmt(trial.first_attended_date)}</Fact>}
-                                    {!member && trial.attended_count>0 && <>
+                                    {trial.attended_count>0 && <>
                                         <Typography variant="body2" sx={{my:1}}>{t(trial.converted_to_member_within_30_days?'overview.convertedMember':trial.converted_within_30_days?'overview.converted':'overview.notConverted')}</Typography>
                                         <Typography variant="caption" color="text.secondary">{t('overview.trialHistoryHelp')}</Typography>
+                                        {trial.membership_conversion_purchase && <Purchase purchase={trial.membership_conversion_purchase} {...{t,language,canViewMoney}} currency={row.selected_month.currency} />}
                                     </>}
                                 </Box>
                             </>}

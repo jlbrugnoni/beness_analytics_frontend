@@ -15,6 +15,7 @@ import useAccess from '@/hooks/useAccess';
 import useFetchToken from '@/components/useFetchUserId';
 import useI18n from '@/hooks/useI18n';
 import useBoardQueue from '@/hooks/useBoardQueue';
+import useInfiniteBoardQueue from '@/hooks/useInfiniteBoardQueue';
 import {BoardQueue,LoadedBoardQueue} from '@/components/followups/BoardQueue';
 import ReadOnlyCaseDialog from '@/components/clients/ReadOnlyCaseDialog';
 import {BOARD_COLUMNS,completedParams,boardDatesChanged,boardParams,boardQuery,parseBoardQuery,patchBoard} from '@/constants/followupBoard.mjs';
@@ -26,19 +27,37 @@ export default function FollowupBoard() {
     const canRead=Boolean(access.capabilities?.can_view_followup_cases),canAll=Boolean(access.capabilities?.can_view_other_cases);
     const query=router.asPath?.split('?')[1] || '';
     const view=useMemo(()=>parseBoardQuery(query,access),[query,access]);
-    const [search,setSearch]=useState(view.search),[epoch,setEpoch]=useState(0),[selection,setSelection]=useState(null),[notice,setNotice]=useState(null);
-    const openings=useRef(0);
+    const [search,setSearch]=useState(view.search),[epoch,setEpoch]=useState(0),[selection,setSelection]=useState(null),[notice,setNotice]=useState(null),[workflowCache,setWorkflowCache]=useState(null);
+    const openings=useRef(0),scrollPosition=useRef(null);
     const ready=Boolean(router.isReady && token && access.location_scope && canRead);
     const options=locationOptions(access),hasLocations=Boolean(access.location_scope?.has_global_access || options.studios.length);
     const identity=JSON.stringify([access.user?.id,token,access.capabilities,access.location_scope,view.site,view.studio,view.ownership,view.search,view.employee,view.mode]);
-    const main=useBoardQueue({enabled:ready && hasLocations,base,token,identity,params:view.mode==='completed'?completedParams(view):boardParams(view,view.column),epoch,endpoint:view.mode==='completed'?'completed':'board'});
-    const data=main.data,review=view.column==='needs_review';
+    const active=useInfiniteBoardQueue({enabled:ready && hasLocations && view.mode==='active',base,token,identity,params:boardParams(view,view.column),epoch});
+    const completed=useBoardQueue({enabled:ready && hasLocations && view.mode==='completed',base,token,identity,params:completedParams(view),epoch,endpoint:'completed'});
+    const main=view.mode==='completed'?completed:active;
+    const workflowKey=JSON.stringify([token,access.user?.id,access.location_scope,view.site,view.studio]);
+    const data=main.data,workflow=data?.workflow || (workflowCache?.key===workflowKey?workflowCache.value:null),shared=Boolean(workflow?.all_shared || !workflow && view.ownership==='shared'),hasShared=Boolean(workflow?.shared_studio_ids?.length || shared),review=view.column==='needs_review';
     const selected=ready && hasLocations && selection?.identity===identity?selection:null;
     const refresh=useCallback(()=>setEpoch(value=>value+1),[]);
     const commit=patch=>router.push({pathname:'/follow-ups',query:boardQuery(patchBoard(view,patch))},undefined,{shallow:true,scroll:false});
-    const onPage=(column,page)=>commit({pages:{...view.pages,[column]:page}});
-    const onOpen=caseId=>setSelection({id:caseId,identity,version:++openings.current});
+    const onOpen=caseId=>{
+        const mainElement=document.querySelector('main');
+        scrollPosition.current=mainElement?{element:mainElement,top:mainElement.scrollTop}:null;
+        setSelection({id:caseId,identity,version:++openings.current});
+    };
+    const closeCase=()=>{
+        setSelection(null);
+        const saved=scrollPosition.current;
+        if(saved)requestAnimationFrame(()=>{if(saved.element.isConnected)saved.element.scrollTop=saved.top;});
+    };
     useEffect(()=>setSearch(view.search),[view.search]);
+    useEffect(()=>{if(data?.workflow)setWorkflowCache({key:workflowKey,value:data.workflow});},[data,workflowKey]);
+    useEffect(()=>{
+        if(!data?.workflow)return;
+        const ownership=data.workflow.all_shared?'shared':view.ownership==='shared'?'mine':view.ownership;
+        if(ownership!==view.ownership || data.workflow.shared_studio_ids.length && view.employee)
+            router.replace({pathname:'/follow-ups',query:boardQuery(patchBoard(view,{ownership,employee:''}))},undefined,{shallow:true,scroll:false});
+    },[data,view,router]);
     useEffect(()=>{
         if(!ready)return;
         const canonical=boardQuery(view);
@@ -46,19 +65,19 @@ export default function FollowupBoard() {
     },[ready,query,router,view]);
     useEffect(()=>{
         if(!ready || !hasLocations)return;
-        const focus=()=>{if(document.visibilityState==='visible')refresh();};
+        const focus=()=>{if(document.visibilityState==='visible' && !selected)refresh();};
         window.addEventListener('focus',focus);document.addEventListener('visibilitychange',focus);
         return ()=>{window.removeEventListener('focus',focus);document.removeEventListener('visibilitychange',focus);};
-    },[ready,hasLocations,refresh]);
+    },[ready,hasLocations,refresh,selected]);
     useEffect(()=>{
         if(!data?.scope)return;
-        const timer=setInterval(()=>{if(document.visibilityState==='visible' && boardDatesChanged(data.scope.studios))refresh();},60000);
+        const timer=setInterval(()=>{if(document.visibilityState==='visible' && !selected && boardDatesChanged(data.scope.studios))refresh();},60000);
         return ()=>clearInterval(timer);
-    },[data,refresh]);
+    },[data,refresh,selected]);
     const freshness=useSourceFreshness({enabled:ready,base,token,query:caseScopeQuery(view),baseline:data?.freshness});
     useEffect(()=>{if(freshness.changed && !selected)refresh();},[freshness.changed,selected,refresh]);
     const counts=Object.fromEntries((data?.columns || []).map(column=>[column.key,column.count]));
-    const columnProps=column=>({column,onPage:page=>onPage(column,page),onOpen,onRetry:refresh,t,language});
+    const columnProps=column=>({column,onOpen,onRetry:refresh,t,language,paused:Boolean(selected)});
     const currentQueue=<BoardQueue {...columnProps(view.column)} state={main} />;
     return <MainPage>
         <Head><title>{t('board.title')} | Beness Analytics</title></Head>
@@ -71,8 +90,8 @@ export default function FollowupBoard() {
             <SourceFreshness state={freshness} onUpdate={refresh} {...{t,language}} />
             {!canRead?<Alert severity="warning">{t('board.noAccess')}</Alert>:!hasLocations && access.location_scope?<Alert severity="info">{t('board.noLocations')}</Alert>:<>
                 <Paper variant="outlined" sx={{overflow:'hidden'}}>
-                    <Tabs value={view.ownership} onChange={(_,ownership)=>commit({ownership})} variant="scrollable" scrollButtons="auto" allowScrollButtonsMobile aria-label={t('board.ownership')}>
-                        {['mine','unassigned',...(canAll?['all']:[])].map(ownership=><Tab key={ownership} value={ownership} label={t(`board.${ownership}`)} />)}
+                    <Tabs value={shared?'shared':view.ownership==='shared'?'mine':view.ownership} onChange={(_,ownership)=>commit({ownership})} variant="scrollable" scrollButtons="auto" allowScrollButtonsMobile aria-label={t('board.ownership')}>
+                        {(shared?['shared']:['mine','unassigned',...(canAll?['all']:[])]).map(ownership=><Tab key={ownership} value={ownership} label={t(ownership==='shared'?'shared.queue':ownership==='mine' && hasShared?'shared.mixed':`board.${ownership}`)} />)}
                     </Tabs>
                     <Box component="form" onSubmit={event=>{event.preventDefault();commit({search:search.trim()});}} sx={{p:2,borderTop:'1px solid',borderColor:'divider'}}>
                         <Box sx={{display:'grid',gridTemplateColumns:{xs:'1fr',sm:options.sites.length>1?'repeat(2,minmax(0,1fr))':'1fr',lg:options.sites.length>1?'1fr 1fr 2fr auto':'1fr 2fr auto'},gap:1.5,alignItems:'start'}}>
@@ -83,7 +102,7 @@ export default function FollowupBoard() {
                                 {options.studios.length!==1 && <MenuItem value="">{t('overview.allStudios')}</MenuItem>}
                                 {options.studios.filter(studio=>!view.site || String(studio.site_id)===String(view.site)).map(studio=><MenuItem key={studio.id} value={String(studio.id)}>{studio.name}</MenuItem>)}
                             </TextField>
-                            {canAll && view.ownership==='all' && <TextField select fullWidth size="small" label={t('ops.employee')} SelectProps={{displayEmpty:true}} InputLabelProps={{shrink:true}} value={view.employee || ''} onChange={e=>commit({employee:e.target.value})}>
+                            {canAll && !hasShared && view.ownership==='all' && <TextField select fullWidth size="small" label={t('ops.employee')} SelectProps={{displayEmpty:true}} InputLabelProps={{shrink:true}} value={view.employee || ''} onChange={e=>commit({employee:e.target.value})}>
                                 <MenuItem value="">{t('ops.allEmployees')}</MenuItem>
                                 {(data?.employees || []).map(user=><MenuItem key={user.id} value={String(user.id)}>{user.name}{!user.active?` · ${t('ops.inactive')}`:''}</MenuItem>)}
                                 {view.employee && !data?.employees?.some(user=>String(user.id)===view.employee) && <MenuItem value={view.employee}>{t('ops.selectedEmployee')}</MenuItem>}
@@ -105,8 +124,8 @@ export default function FollowupBoard() {
                 </Paper>
                 {view.mode==='completed'?<CompletedCases outcome={view.outcome} onOutcome={outcome=>commit({outcome})} state={main} onOpen={onOpen} onPage={page=>commit({completed_page:page})} onRetry={refresh} {...{t,language}} />:<>
                 <Box><Typography variant="caption" color="text.secondary">{t('ops.currentFilters')}</Typography>
-                    <Box sx={{display:'grid',gridTemplateColumns:{xs:'repeat(2,minmax(0,1fr))',sm:'repeat(4,minmax(0,1fr))'},gap:1}}>
-                        {['overdue','today','needs_review','unassigned'].map(key=><Paper key={key} variant="outlined" sx={{p:1.5}}><Typography variant="body2" color="text.secondary">{t(`ops.${key}`)}</Typography><Typography variant="h5">{data?.summary?.[key] ?? '—'}</Typography></Paper>)}
+                    <Box sx={{display:'grid',gridTemplateColumns:{xs:'repeat(2,minmax(0,1fr))',sm:`repeat(${shared?3:4},minmax(0,1fr))`},gap:1}}>
+                        {['overdue','today','needs_review',...(!shared?['unassigned']:[])].map(key=><Paper key={key} variant="outlined" sx={{p:1.5}}><Typography variant="body2" color="text.secondary">{t(`ops.${key}`)}</Typography><Typography variant="h5">{data?.summary?.[key] ?? '—'}</Typography></Paper>)}
                     </Box>
                 </Box>
                 <Stack direction={{xs:'column',sm:'row'}} justifyContent="space-between" alignItems={{xs:'flex-start',sm:'center'}} gap={1}>
@@ -132,9 +151,9 @@ export default function FollowupBoard() {
                 </>}
             </>}
         </Stack></Box>
-        <ReadOnlyCaseDialog capabilities={access.capabilities} caseId={selected?.id} open={Boolean(selected)} onClose={()=>setSelection(null)} scope={view} actorId={access.user?.id}
+        <ReadOnlyCaseDialog capabilities={access.capabilities} caseId={selected?.id} open={Boolean(selected)} onClose={closeCase} scope={view} actorId={access.user?.id}
             context={`${identity}:${selected?.version || 0}`} {...{token,base,t,language}}
-            onUpdated={result=>{refresh();setNotice(result.state==='reopened'?'reopened':result.state==='closed'?'closed':result.state==='recorded'?'contact':'assignment');if(!result.can_open)setSelection(null);}} />
-        <Snackbar open={Boolean(notice)} autoHideDuration={5000} onClose={()=>setNotice(null)}><Alert severity="success" onClose={()=>setNotice(null)}>{t(notice==='reopened'?'done.reopened':notice==='closed'?'close.saved':notice==='contact'?'contact.saved':'board.updated')}</Alert></Snackbar>
+            onUpdated={result=>{refresh();setNotice(result.state==='reopened'?'reopened':result.state==='closed'?'closed':result.state==='recorded'?'contact':result.state==='reply_completed'?'reply':'assignment');if(!result.can_open)closeCase();}} />
+        <Snackbar open={Boolean(notice)} autoHideDuration={5000} onClose={()=>setNotice(null)}><Alert severity="success" onClose={()=>setNotice(null)}>{t(notice==='reopened'?'done.reopened':notice==='closed'?'close.saved':notice==='contact'?'contact.saved':notice==='reply'?'reply.response':'board.updated')}</Alert></Snackbar>
     </MainPage>;
 }

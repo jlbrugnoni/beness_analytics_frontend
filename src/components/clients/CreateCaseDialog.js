@@ -87,6 +87,7 @@ export default function CreateCaseDialog({selection,open,onClose,onCreated,onExi
             if(active.current===key){setSaving(false);busy.current=false;}
         }
     };
+    useEffect(()=>{if(data?.shared_mode && !intent && draft.assigned_to_id)setDraft(value=>({...value,assigned_to_id:''}));},[data?.shared_mode,intent,draft.assigned_to_id]);
     const selectedAssignee=draft.assigned_to_id && data?.assignees.some(user=>String(user.id)===draft.assigned_to_id);
     const latest=preview?.latest_purchase;
     return <Dialog open={open} onClose={()=>{if(!saving)onClose();}} fullWidth maxWidth="md" fullScreen={mobile} aria-labelledby="create-case-title">
@@ -116,12 +117,12 @@ export default function CreateCaseDialog({selection,open,onClose,onCreated,onExi
                 </Stack></Paper>
                 {preview.newer_purchase && <Alert severity="info">{t('crm.create.newerPurchase')}</Alert>}
             </>}
-            {data && (data.assignees.length>0 || draft.assigned_to_id)?<TextField select size="small" fullWidth label={t('crm.create.assignee')} value={draft.assigned_to_id}
+            {data && !data.shared_mode && (data.assignees.length>0 || draft.assigned_to_id)?<TextField select size="small" fullWidth label={t('crm.create.assignee')} value={draft.assigned_to_id}
                 disabled={frozen} onChange={event=>change('assigned_to_id',event.target.value)} error={Boolean(draft.assigned_to_id && !selectedAssignee)}>
                 <MenuItem value="">{t('crm.unassigned')}</MenuItem>
                 {draft.assigned_to_id && !selectedAssignee && <MenuItem value={draft.assigned_to_id} disabled>{t('crm.create.ineligible')}</MenuItem>}
                 {data.assignees.map(user=><MenuItem value={String(user.id)} key={user.id}>{user.name}</MenuItem>)}
-            </TextField>:<Typography variant="body2" color="text.secondary">{t('crm.create.unassignedHelp')}</Typography>}
+            </TextField>:<Typography variant="body2" color="text.secondary">{t(data?.shared_mode?'shared.sharedCase':'crm.create.unassignedHelp')}</Typography>}
             <Box sx={{display:'grid',gridTemplateColumns:{xs:'1fr',sm:'1fr 1fr'},gap:2}}>
                 <TextField type="date" size="small" required label={t('crm.create.date')} value={draft.contact_date} disabled={frozen}
                     onChange={event=>change('contact_date',event.target.value)} InputLabelProps={{shrink:true}} inputProps={{min:'1900-01-01',max:'2100-12-31'}} />

@@ -2,7 +2,7 @@ import {normalizeLocationFilters} from './locationScope.mjs';
 
 export const CATEGORIES = ['retained_member','new_member','reactivated_member','not_renewed','retained_non_member',
     'new_non_member','abandoned_non_member','returning_other_non_member','trial','other'];
-export const SEGMENTS = ['all','members','non_members','trials'];
+export const SEGMENTS = ['members','non_members','trials'];
 export const ACTIVITIES = ['attending_paid','attending_unpaid','inactive','unknown'];
 export const NON_MEMBER_STATES = ['retained_non_member','new_non_member','abandoned_non_member','returning_other_non_member'];
 export const TRIAL_FILTERS = ['attended','not_converted','converted_member','converted_non_member','booked_not_attended','late_purchase'];
@@ -23,22 +23,26 @@ export function moveMonth(value, amount) {
     const result = new Date(Date.UTC(year, month - 1 + amount, 1));
     return `${result.getUTCFullYear()}-${String(result.getUTCMonth()+1).padStart(2,'0')}`;
 }
+export function currentMonth(today = new Date()) {
+    return `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}`;
+}
 export function lastCompletedMonth(today = new Date()) {
     return moveMonth(`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}`, -1);
 }
 const choice = (value, values, fallback = 'all') => values.includes(value) ? value : fallback;
 const integer = (value, fallback, max = Number.MAX_SAFE_INTEGER) => /^\d+$/.test(String(value)) && Number(value)>=1 && Number(value)<=max ? Number(value) : fallback;
-export function parseOverviewQuery(query, access, fallbackMonth = lastCompletedMonth()) {
+export function parseOverviewQuery(query, access, fallbackMonth = currentMonth()) {
     const params = typeof query === 'string' ? Object.fromEntries(new URLSearchParams(query)) : query;
     const text = key => Array.isArray(params[key]) ? params[key][0] : params[key];
     let ordering = text('ordering') || 'client';
     if (!ORDER_FIELDS.includes(ordering.replace(/^-/,'')) || (ordering.includes('spending') && !access?.capabilities?.can_view_money)) ordering = 'client';
     const state = {month: validMonth(text('month')) ? text('month') : fallbackMonth,
         site: text('site') || '', studio: text('studio') || '', search: String(text('search') || '').slice(0,200),
-        segment: choice(text('segment'),SEGMENTS), category: choice(text('category'),CATEGORIES),
+        segment: choice(text('segment'),SEGMENTS,'members'), category: choice(text('category'),CATEGORIES),
         activity: choice(text('activity'),ACTIVITIES), non_member_status: choice(text('non_member_status'),NON_MEMBER_STATES),
         trial: choice(text('trial'),TRIAL_FILTERS), ordering,
         page: integer(text('page'),1), page_size: integer(text('page_size'),25,100)};
+    state.category=choice(state.category,['all',...categoryOptions(state.segment)]);
     const scoped = normalizeLocationFilters(state,access);
     return scoped === state ? state : {...scoped,page:1};
 }
@@ -53,7 +57,7 @@ export function overviewQuery(state) {
 }
 export const overviewParams = state => new URLSearchParams(overviewQuery(state)).toString();
 export const patchOverview = (state, patch) => ({...state,...patch,page: Object.hasOwn(patch,'page') ? patch.page : 1});
-export const clearOverviewFilters = state => ({...state,segment:'all',category:'all',activity:'all',non_member_status:'all',trial:'all',search:'',page:1});
+export const clearOverviewFilters = state => ({...state,segment:state.segment==='all'?'members':state.segment,category:'all',activity:'all',non_member_status:'all',trial:'all',search:'',page:1});
 export function locationOptions(access, apiOptions) {
     const studios = (access.effective_allowed_studios || []).map(s=>({id:s.id,name:s.name,site_id:s.site,site:s.site_name}));
     const sites = new Map((access.allowed_sites || []).map(s=>[String(s.id),s]));
@@ -88,8 +92,11 @@ export function displayAmount(value,currency,language,permitted) {
 }
 export const fillText = (text, values) => text.replace(/\{(\w+)\}/g,(_,key)=>String(values[key] ?? ''));
 
-export function categoryOptions(segment, counts, selected='all') {
-    const relevant=segment==='members' ? CATEGORIES.slice(0,4) : segment==='non_members' ? NON_MEMBER_STATES : CATEGORIES;
-    const visible=segment==='trials' && counts ? relevant.filter(category=>counts[category]>0 || category===selected) : relevant;
-    return selected!=='all' && !visible.includes(selected) && CATEGORIES.includes(selected) ? [...visible,selected] : visible;
+export function categoryOptions(segment) {
+    return segment==='members'?CATEGORIES.slice(0,4):segment==='non_members'?NON_MEMBER_STATES:segment==='trials'?['new_member','new_non_member','trial']:CATEGORIES;
+}
+export function categoryLabel(segment,category,t) {
+    if(category==='all')return t('overview.short.all');
+    if(segment==='trials')return t(category==='new_member'?'overview.category.new_member':category==='new_non_member'?'overview.trialNewBonus':'overview.category.trial');
+    return t(`overview.nav.${({retained_member:'retained',retained_non_member:'retained',new_member:'new',new_non_member:'new',reactivated_member:'reactivated',not_renewed:'abandoned',abandoned_non_member:'abandoned',returning_other_non_member:'other'})[category] || 'other'}`);
 }

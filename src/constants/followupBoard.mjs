@@ -3,7 +3,7 @@ export const BOARD_COLUMNS=['overdue','today','upcoming','awaiting_confirmation'
 export const BOARD_QUEUES=[...BOARD_COLUMNS,'needs_review'];
 export function parseBoardQuery(query,access) {
     const p=Object.fromEntries(new URLSearchParams(query));
-    const ownership=['mine','unassigned','all'].includes(p.ownership) && (p.ownership!=='all' || access.capabilities?.can_view_other_cases)?p.ownership:'mine';
+    const ownership=['mine','unassigned','all','shared'].includes(p.ownership) && (p.ownership!=='all' || access.capabilities?.can_view_other_cases)?p.ownership:'mine';
     const pages=Object.fromEntries(BOARD_QUEUES.map(column=>[column,/^[1-9]\d{0,5}$/.test(p[`page_${column}`] || '')?Number(p[`page_${column}`]):1]));
     const state={mode:p.mode==='completed'?'completed':'active',outcome:p.outcome || '',closed_from:p.closed_from || '',closed_to:p.closed_to || '',completed_page:/^[1-9]\d{0,5}$/.test(p.completed_page || '')?Number(p.completed_page):1,site:p.site || '',studio:p.studio || '',ownership,search:(p.search || '').trim().slice(0,200),
         employee:ownership==='all' && /^[1-9]\d{0,18}$/.test(p.employee || '')?p.employee:'',

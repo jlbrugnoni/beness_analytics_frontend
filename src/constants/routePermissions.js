@@ -6,6 +6,7 @@ const routePermissions = {
     "/finance/imports": { finance: true, capability: "can_view_finance_bank_accounts" },
     "/finance/configuration": { finance: true, capability: "can_manage_finance_settings" },
     "/finance": { finance: true },
+    "/settings/studios": { capability: "can_manage_followup_settings" },
     "/settings/groups": { capability: "can_manage_users" },
     "/uploads/purchase-matches": { capability: "can_upload_data" },
     "/uploads": { capability: "can_upload_data" },

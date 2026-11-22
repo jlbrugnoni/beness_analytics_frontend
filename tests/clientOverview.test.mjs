@@ -41,7 +41,7 @@ test('filter/sort changes return to first page while paging preserves filters',(
 test('clear filters preserves the month and permitted locations',()=>{
     const state={...parseOverviewQuery('',access,'2026-10'),category:'not_renewed',segment:'members',search:'Ana',page:5};
     const clean=clearOverviewFilters(state);assert.equal(clean.month,'2026-10');assert.equal(clean.studio,'20');
-    assert.equal(clean.category,'all');assert.equal(clean.segment,'all');assert.equal(clean.search,'');assert.equal(clean.page,1);
+    assert.equal(clean.category,'all');assert.equal(clean.segment,'members');assert.equal(clean.search,'');assert.equal(clean.page,1);
 });
 test('stale API options never add locations to a restricted account',()=>{
     const options=locationOptions(access,{sites:[{id:1,name:'Other country'}],studios:[{id:17,site_id:1,name:'Hidden'}]});
@@ -89,9 +89,30 @@ out['WARNINGS']=sorted(set(warnings));print(json.dumps(out))`;
     assert.deepEqual(values.WARNINGS,[...WARNING_KEYS].sort());
 });
 
-test('category bar follows tab and keeps selected empty categories available',()=>{
+test('category bar uses the requested categories for each tab',()=>{
     assert.deepEqual(categoryOptions('members'),['retained_member','new_member','reactivated_member','not_renewed']);
     assert.equal(categoryOptions('non_members').length,4);
-    assert.deepEqual(categoryOptions('trials',{new_member:2,trial:0},'trial'),['new_member','trial']);
-    assert.ok(categoryOptions('members',{},'trial').includes('trial'));
+    assert.deepEqual(categoryOptions('trials',{new_member:2,trial:0},'trial'),['new_member','new_non_member','trial']);
+    assert.equal(categoryOptions('members',{},'trial').includes('trial'),false);
+});
+
+test('trial conversion does not add a redundant membership-purchased badge',()=>{
+    const indicators=rowIndicators({category:'trial',segments:['members','trials'],trial:{attended_count:1,converted_to_member_within_30_days:true}});
+    assert.equal(indicators.some(item=>item.key==='trialMembershipPurchased'),false);
+    assert.ok(translations.en['overview.indicator.trialMembershipPurchased']);
+    assert.ok(translations.es['overview.indicator.trialMembershipPurchased']);
+});
+
+test('Clients defaults to current-month memberships and clear preserves the selected group',async()=>{
+ const {currentMonth,SEGMENTS,categoryLabel}=await import('../src/constants/clientOverview.mjs');
+ assert.equal(currentMonth(new Date(2026,0,1)),'2026-01');
+ assert.deepEqual(SEGMENTS,['members','non_members','trials']);
+ assert.equal(parseOverviewQuery('',access,'2026-11').segment,'members');
+ assert.equal(parseOverviewQuery('segment=all',access,'2026-11').segment,'members');
+ const bonus=parseOverviewQuery('segment=non_members',access,'2026-11');
+ assert.equal(clearOverviewFilters(bonus).segment,'non_members');
+ assert.equal(categoryLabel('members','all',key=>key),'overview.short.all');
+ assert.equal(categoryLabel('members','not_renewed',key=>key),'overview.nav.abandoned');
+ assert.equal(categoryLabel('trials','new_non_member',key=>key),'overview.trialNewBonus');
+
 });

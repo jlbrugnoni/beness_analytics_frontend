@@ -51,7 +51,8 @@ export const capabilityCategories = {
     "can_reopen_followup_cases",
     "can_close_do_not_contact_cases",
     "can_remove_do_not_contact",
-    "can_view_cross_studio_confirmation"
+    "can_view_cross_studio_confirmation",
+    "can_manage_followup_settings"
   ]
 };
 export const capabilityRequirements = {

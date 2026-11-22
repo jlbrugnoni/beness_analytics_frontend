@@ -1,4 +1,3 @@
-import {showClientDiagnostics} from '@/constants/clientNotices.mjs';
 import styles from "../styles/Principal.module.css";
 import { useState, useEffect } from "react";
 import axios from "axios";
@@ -388,7 +387,7 @@ export default function MainPage({ children }) {
                     </List>
                 </nav>
 
-                <main className={styles.main}>{(router.pathname.startsWith("/dashboard") || (router.pathname.startsWith("/clients") && showClientDiagnostics()) || router.pathname.startsWith("/retention")) && <Alert severity="info" sx={{m: 2}}>{t("access.analyticsScopeNotice")}</Alert>}
+                <main className={styles.main}>{(router.pathname.startsWith("/dashboard") || router.pathname.startsWith("/retention")) && <Alert severity="info" sx={{m: 2}}>{t("access.analyticsScopeNotice")}</Alert>}
                 {children}</main>
             </div>
         </>
