@@ -1,10 +1,13 @@
 import {Alert,Box,Button,LinearProgress,Paper,Stack,Table,TableBody,TableCell,TableContainer,TableHead,TableRow,Typography} from '@mui/material';
 import {actualTime} from '@/components/clients/ContactHistory';
-export default function CompletedCases({state,onOpen,onPage,onRetry,t,language}) {
+export default function CompletedCases({state,outcome,onOutcome,onOpen,onPage,onRetry,t,language}) {
  const {data,error}=state;
  if(error)return <Alert severity="error" action={<Button onClick={onRetry}>{t('overview.retry')}</Button>}>{t(error===400?'done.invalidFilters':'crm.loadError')}</Alert>;
  if(!data)return <LinearProgress aria-label={t('board.loading')} />;
  return <Stack spacing={1.5}>
+  <Box role="group" aria-label={t('done.outcome')} sx={{display:'flex',flexWrap:'wrap',gap:1}}>
+   {[{key:'',count:data.outcome_summary.total},...data.outcome_summary.outcomes].map(item=><Button key={item.key} size="small" variant={outcome===item.key?'contained':'outlined'} aria-pressed={outcome===item.key} onClick={()=>onOutcome(item.key)}>{t(item.key?`crm.closure.${item.key}`:'done.allOutcomes')} · {item.count}</Button>)}
+  </Box>
   <Typography role="status">{t('done.count')}: {data.count}</Typography>
   {!data.count?<Alert severity="info">{t('done.empty')}</Alert>:<TableContainer component={Paper} variant="outlined"><Table size="small"><TableHead><TableRow>
    {['done.client','overview.studio','done.owner','done.outcome','done.closedAt','done.closedBy'].map(key=><TableCell key={key}>{t(key)}</TableCell>)}<TableCell />

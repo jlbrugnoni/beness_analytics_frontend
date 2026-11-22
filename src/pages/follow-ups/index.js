@@ -1,5 +1,4 @@
 import CompletedCases from '@/components/followups/CompletedCases';
-import {CLOSURE_OUTCOMES} from '@/constants/caseClosure.mjs';
 import SourceFreshness from '@/components/clients/SourceFreshness';
 import useSourceFreshness from '@/hooks/useSourceFreshness';
 import {caseScopeQuery} from '@/constants/clientFollowup.mjs';
@@ -95,7 +94,6 @@ export default function FollowupBoard() {
                                 <Button type="submit" variant="contained" aria-label={t('board.search')} sx={{minWidth:44}}><SearchIcon /></Button>
                             </Stack>
                             {view.mode==='completed' && <>
-                                <TextField select size="small" label={t('done.outcome')} value={view.outcome} SelectProps={{displayEmpty:true}} InputLabelProps={{shrink:true}} onChange={e=>commit({outcome:e.target.value})}><MenuItem value="">{t('done.allOutcomes')}</MenuItem>{CLOSURE_OUTCOMES.map(outcome=><MenuItem key={outcome} value={outcome}>{t(`crm.closure.${outcome}`)}</MenuItem>)}</TextField>
                                 {['closed_from','closed_to'].map(field=><TextField key={field} type="date" size="small" label={t(field==='closed_from'?'done.from':'done.to')} value={view[field]} InputLabelProps={{shrink:true}} onChange={e=>commit({[field]:e.target.value})} />)}
                             </>}
                             <Stack direction="row" gap={1}>
@@ -105,7 +103,7 @@ export default function FollowupBoard() {
                         </Box>
                     </Box>
                 </Paper>
-                {view.mode==='completed'?<CompletedCases state={main} onOpen={onOpen} onPage={page=>commit({completed_page:page})} onRetry={refresh} {...{t,language}} />:<>
+                {view.mode==='completed'?<CompletedCases outcome={view.outcome} onOutcome={outcome=>commit({outcome})} state={main} onOpen={onOpen} onPage={page=>commit({completed_page:page})} onRetry={refresh} {...{t,language}} />:<>
                 <Box><Typography variant="caption" color="text.secondary">{t('ops.currentFilters')}</Typography>
                     <Box sx={{display:'grid',gridTemplateColumns:{xs:'repeat(2,minmax(0,1fr))',sm:'repeat(4,minmax(0,1fr))'},gap:1}}>
                         {['overdue','today','needs_review','unassigned'].map(key=><Paper key={key} variant="outlined" sx={{p:1.5}}><Typography variant="body2" color="text.secondary">{t(`ops.${key}`)}</Typography><Typography variant="h5">{data?.summary?.[key] ?? '—'}</Typography></Paper>)}
