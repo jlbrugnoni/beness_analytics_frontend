@@ -27,30 +27,37 @@ export default function FollowupBoard() {
     const canRead=Boolean(access.capabilities?.can_view_followup_cases),canAll=Boolean(access.capabilities?.can_view_other_cases);
     const query=router.asPath?.split('?')[1] || '';
     const view=useMemo(()=>parseBoardQuery(query,access),[query,access]);
-    const [search,setSearch]=useState(view.search),[epoch,setEpoch]=useState(0),[selection,setSelection]=useState(null),[notice,setNotice]=useState(null),[workflowCache,setWorkflowCache]=useState(null);
+    const [search,setSearch]=useState(view.search),[epoch,setEpoch]=useState(0),[selection,setSelection]=useState(null),[notice,setNotice]=useState(null),[workflowCache,setWorkflowCache]=useState(null),[reasonCache,setReasonCache]=useState(null),[changeCache,setChangeCache]=useState(null);
     const openings=useRef(0),scrollPosition=useRef(null);
     const ready=Boolean(router.isReady && token && access.location_scope && canRead);
     const options=locationOptions(access),hasLocations=Boolean(access.location_scope?.has_global_access || options.studios.length);
-    const identity=JSON.stringify([access.user?.id,token,access.capabilities,access.location_scope,view.site,view.studio,view.ownership,view.search,view.employee,view.mode]);
+    const filterIdentity=JSON.stringify([access.user?.id,token,access.capabilities,access.location_scope,view.site,view.studio,view.ownership,view.search,view.employee,view.mode]);
+    const identity=JSON.stringify([filterIdentity,view.reason,view.status_changed]),reasonKey=JSON.stringify([filterIdentity,view.outcome,view.closed_from,view.closed_to,view.status_changed]),changeKey=JSON.stringify([filterIdentity,view.reason]);
     const active=useInfiniteBoardQueue({enabled:ready && hasLocations && view.mode==='active',base,token,identity,params:boardParams(view,view.column),epoch});
     const completed=useBoardQueue({enabled:ready && hasLocations && view.mode==='completed',base,token,identity,params:completedParams(view),epoch,endpoint:'completed'});
     const main=view.mode==='completed'?completed:active;
     const workflowKey=JSON.stringify([token,access.user?.id,access.location_scope,view.site,view.studio]);
     const data=main.data,workflow=data?.workflow || (workflowCache?.key===workflowKey?workflowCache.value:null),shared=Boolean(workflow?.all_shared || !workflow && view.ownership==='shared'),hasShared=Boolean(workflow?.shared_studio_ids?.length || shared),review=view.column==='needs_review';
+    const reasons=data?.reason_summary || (reasonCache?.key===reasonKey?reasonCache.value:null);
+    const changedCount=data?.status_changed?.count ?? (changeCache?.key===changeKey?changeCache.value:null);
     const selected=ready && hasLocations && selection?.identity===identity?selection:null;
     const refresh=useCallback(()=>setEpoch(value=>value+1),[]);
     const commit=patch=>router.push({pathname:'/follow-ups',query:boardQuery(patchBoard(view,patch))},undefined,{shallow:true,scroll:false});
-    const onOpen=caseId=>{
+    const onOpen=(caseId,trigger)=>{
         const mainElement=document.querySelector('main');
-        scrollPosition.current=mainElement?{element:mainElement,top:mainElement.scrollTop}:null;
+        const queue=trigger?.closest('[data-followup-scroll]');
+        scrollPosition.current={identity,items:[mainElement,queue].filter(Boolean).map(element=>({element,top:element.scrollTop}))};
         setSelection({id:caseId,identity,version:++openings.current});
     };
-    const closeCase=()=>{
-        setSelection(null);
+    const restoreScroll=()=>{
         const saved=scrollPosition.current;
-        if(saved)requestAnimationFrame(()=>{if(saved.element.isConnected)saved.element.scrollTop=saved.top;});
+        if(saved?.identity===identity)requestAnimationFrame(()=>saved.items.forEach(({element,top})=>{if(element.isConnected)element.scrollTop=top;}));
     };
+    const closeCase=()=>{setSelection(null);restoreScroll();};
+
     useEffect(()=>setSearch(view.search),[view.search]);
+    useEffect(()=>{if(data?.status_changed)setChangeCache({key:changeKey,value:data.status_changed.count});},[data,changeKey]);
+    useEffect(()=>{if(data?.reason_summary)setReasonCache({key:reasonKey,value:data.reason_summary});},[data,reasonKey]);
     useEffect(()=>{if(data?.workflow)setWorkflowCache({key:workflowKey,value:data.workflow});},[data,workflowKey]);
     useEffect(()=>{
         if(!data?.workflow)return;
@@ -117,11 +124,21 @@ export default function FollowupBoard() {
                             </>}
                             <Stack direction="row" gap={1}>
                                 <Button startIcon={<RefreshIcon />} onClick={refresh}>{t('board.refresh')}</Button>
-                                <Button onClick={()=>commit({site:'',studio:'',search:'',ownership:view.ownership,employee:'',outcome:'',closed_from:'',closed_to:''})}>{t('board.clear')}</Button>
+                                <Button onClick={()=>commit({site:'',studio:'',search:'',ownership:view.ownership,employee:'',reason:'',status_changed:false,outcome:'',closed_from:'',closed_to:''})}>{t('board.clear')}</Button>
                             </Stack>
                         </Box>
                     </Box>
                 </Paper>
+                <Stack direction="row" gap={1} flexWrap="wrap" role="group" aria-label={t('board.reasons')}>
+                    <Button size="small" variant={!view.reason?'contained':'outlined'} aria-pressed={!view.reason} onClick={()=>commit({reason:''})}>
+                        {t('board.allReasons')} · {reasons?.total ?? '—'}
+                    </Button>
+                    {(reasons?.reasons || []).filter(item=>item.count>0 || item.key===view.reason).map(item=><Button key={item.key} size="small"
+                        variant={view.reason===item.key?'contained':'outlined'} aria-pressed={view.reason===item.key} sx={{textTransform:'none'}}
+                        onClick={()=>commit({reason:view.reason===item.key?'':item.key})}>
+                        {t(item.key==='unavailable'?'board.hiddenReason':`crm.reason.${item.key}`)} · {item.count}
+                    </Button>)}
+                </Stack>
                 {view.mode==='completed'?<CompletedCases outcome={view.outcome} onOutcome={outcome=>commit({outcome})} state={main} onOpen={onOpen} onPage={page=>commit({completed_page:page})} onRetry={refresh} {...{t,language}} />:<>
                 <Box><Typography variant="caption" color="text.secondary">{t('ops.currentFilters')}</Typography>
                     <Box sx={{display:'grid',gridTemplateColumns:{xs:'repeat(2,minmax(0,1fr))',sm:`repeat(${shared?3:4},minmax(0,1fr))`},gap:1}}>
@@ -130,9 +147,14 @@ export default function FollowupBoard() {
                 </Box>
                 <Stack direction={{xs:'column',sm:'row'}} justifyContent="space-between" alignItems={{xs:'flex-start',sm:'center'}} gap={1}>
                     <Typography variant="body2" color="text.secondary" role="status">{data?fillText(t(data.active_total===1?'board.totalOne':'board.total'),{count:data.active_total}):t(main.error?'board.countUnavailable':'board.loading')}</Typography>
+                    <Stack direction="row" gap={1} flexWrap="wrap">
+                        <Button variant={view.status_changed?'contained':'outlined'} color="warning" onClick={()=>commit({status_changed:!view.status_changed})} aria-pressed={view.status_changed}>
+                            {t('board.statusChanged')} · {changedCount ?? '—'}
+                        </Button>
                     <Button variant={review?'contained':'outlined'} color="warning" onClick={()=>commit({column:review?'today':'needs_review'})} aria-pressed={review}>
                         {t(review?'board.back':'board.needs_review')}{!review?` · ${data?.needs_review.count ?? '—'}`:''}
                     </Button>
+                    </Stack>
                 </Stack>
                 <Typography variant="caption" color="text.secondary">{t('board.scope')}</Typography>
                 {data?.active_total===0 && view.ownership==='mine' && <Alert severity="info">{t(canAll?'ops.emptyMineAll':'board.emptyMine')}</Alert>}
@@ -151,9 +173,9 @@ export default function FollowupBoard() {
                 </>}
             </>}
         </Stack></Box>
-        <ReadOnlyCaseDialog capabilities={access.capabilities} caseId={selected?.id} open={Boolean(selected)} onClose={closeCase} scope={view} actorId={access.user?.id}
+        <ReadOnlyCaseDialog capabilities={access.capabilities} caseId={selected?.id} open={Boolean(selected)} onClose={closeCase} onExited={restoreScroll} scope={view} actorId={access.user?.id}
             context={`${identity}:${selected?.version || 0}`} {...{token,base,t,language}}
-            onUpdated={result=>{refresh();setNotice(result.state==='reopened'?'reopened':result.state==='closed'?'closed':result.state==='recorded'?'contact':result.state==='reply_completed'?'reply':'assignment');if(!result.can_open)closeCase();}} />
-        <Snackbar open={Boolean(notice)} autoHideDuration={5000} onClose={()=>setNotice(null)}><Alert severity="success" onClose={()=>setNotice(null)}>{t(notice==='reopened'?'done.reopened':notice==='closed'?'close.saved':notice==='contact'?'contact.saved':notice==='reply'?'reply.response':'board.updated')}</Alert></Snackbar>
+            onUpdated={result=>{refresh();setNotice(result.state==='reopened'?'reopened':result.state==='closed'?'closed':result.state==='recorded'?'contact':result.state==='reply_completed'?'reply':result.state==='reason_updated'?'reason':'assignment');if(!result.can_open)closeCase();}} />
+        <Snackbar open={Boolean(notice)} autoHideDuration={5000} onClose={()=>setNotice(null)}><Alert severity="success" onClose={()=>setNotice(null)}>{t(notice==='reopened'?'done.reopened':notice==='closed'?'close.saved':notice==='contact'?'contact.saved':notice==='reply'?'reply.response':notice==='reason'?'reasonUpdate.saved':'board.updated')}</Alert></Snackbar>
     </MainPage>;
 }

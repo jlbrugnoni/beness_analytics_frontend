@@ -9,7 +9,8 @@ export default function CaseComparison({workspace,t,language}) {
     const day=value=>value?displayDate(value,language):t('comparison.notRecorded');
     return <Stack spacing={1.5}>
         <Typography variant="h6">{t('comparison.title')}</Typography>
-        {['same_category','different_category'].includes(data.state)?<Box><Chip size="small" variant="outlined" label={t(`comparison.${data.state}`)} /></Box>:<Alert severity="info">{t(`comparison.${data.state}`)}</Alert>}
+        {['same_category','different_category'].includes(data.state)?<Box><Chip size="small" variant="outlined" label={t(data.reason_reviewed_at?(data.state==='same_category'?'reasonUpdate.matchesReviewed':'reasonUpdate.differsReviewed'):`comparison.${data.state}`)} /></Box>:<Alert severity="info">{t(`comparison.${data.state}`)}</Alert>}
+        {data.reason_reviewed_at && <Typography variant="body2">{t('reasonUpdate.current')}: {t(`crm.reason.${data.followup_reason}`)} · {t('reasonUpdate.reviewed')}: {actualTime(data.reason_reviewed_at,workspace.timezone,language)}</Typography>}
         <Box sx={{display:'grid',gridTemplateColumns:{xs:'1fr',md:opening && latest?'1fr 1fr':'1fr'},gap:2}}>
             {opening && <Paper variant="outlined" sx={{p:2,minWidth:0}}><Stack spacing={1.5}>
                 <Typography fontWeight={600}>{t('comparison.opening')}</Typography>

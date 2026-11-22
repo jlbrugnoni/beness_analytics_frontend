@@ -20,6 +20,10 @@ export const capabilityCategories = {
     "can_view_sensitive_finance"
   ],
   "clients": [
+    "can_view_schedule",
+    "can_view_data",
+    "can_view_manual",
+
     "can_view_client_dashboard",
     "can_view_client_profiles",
     "can_export_client_data"
@@ -52,6 +56,7 @@ export const capabilityCategories = {
     "can_close_do_not_contact_cases",
     "can_remove_do_not_contact",
     "can_view_cross_studio_confirmation",
+    "can_update_followup_reason",
     "can_manage_followup_settings"
   ]
 };
@@ -106,6 +111,7 @@ export const capabilityRequirements = {
     ],
     "any_of": []
   },
+  "can_update_followup_reason": {"all_of": ["can_view_followup_cases"], "any_of": []},
   "can_manage_other_case_activities": {
     "all_of": [
       "can_view_other_cases"

@@ -65,3 +65,29 @@ test('completed view keeps independent pagination and resets it when filters cha
  assert.equal(patchBoard(view,{mode:'active'}).completed_page,1);
  assert.equal(boardQuery({...view,mode:'active'}).closed_from,undefined);
 });
+
+test('reason filters survive URLs and reset active and completed pagination',()=>{
+ const view=parseBoardQuery('mode=completed&reason=not_renewed_attending_unpaid&page_today=3&completed_page=4',access);
+ assert.equal(view.reason,'not_renewed_attending_unpaid');
+ assert.equal(new URLSearchParams(boardParams(view,'today')).get('reason'),view.reason);
+ assert.equal(boardQuery(view).reason,view.reason);
+ const changed=patchBoard(view,{reason:'trial'});
+ assert.equal(changed.pages.today,1);assert.equal(changed.completed_page,1);
+ assert.equal(parseBoardQuery('reason=invalid',access).reason,'');
+ assert.equal(parseBoardQuery('reason=unavailable',access).reason,'unavailable');
+ assert.deepEqual(parseBoardQuery(new URLSearchParams(boardQuery(view)).toString(),access),view);
+});
+
+test('status-changed filter composes with reason and scope and resets loaded pages',()=>{
+ const view=parseBoardQuery('status_changed=1&reason=trial&studio=20&page_today=3',access);
+ assert.equal(view.status_changed,true);
+ assert.equal(boardQuery(view).status_changed,'1');
+ assert.equal(new URLSearchParams(boardParams(view,'today')).get('status_changed'),'1');
+ assert.equal(new URLSearchParams(boardParams(view,'today')).get('reason'),'trial');
+ const cleared=patchBoard(view,{status_changed:false});
+ assert.ok(Object.values(cleared.pages).every(page=>page===1));
+ assert.equal(boardQuery(cleared).status_changed,undefined);
+ assert.equal(parseBoardQuery('status_changed=yes',access).status_changed,false);
+ const completed={...view,mode:'completed'};
+ assert.equal(boardQuery(completed).status_changed,undefined);
+});

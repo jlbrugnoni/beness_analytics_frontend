@@ -10,7 +10,7 @@ import useI18n from "@/hooks/useI18n";
 import LocationScopeSummary from "@/components/LocationScopeSummary";
 import AccessSummary from "@/components/AccessSummary";
 import { fetchApiRows } from "@/utils/fetchApiRows";
-import { capabilityFormFields, emptyFinanceCapabilities, financeCapabilityValues, emptyFeatureCapabilities, featureCapabilityValues, previewUserAccess } from "@/constants/accessCapabilities";
+import { emptyFinanceCapabilities, emptyFeatureCapabilities, previewUserAccess } from "@/constants/accessCapabilities";
 
 
 const emptyAccessData = {
@@ -70,17 +70,9 @@ const UserCreatePage = () => {
     };
 
     const buildAccessProfile = (formData) => ({
-            ...financeCapabilityValues(formData),
-            ...featureCapabilityValues(formData),
             language: formData.language || "en",
             allowed_sites: formData.allowed_sites || [],
             allowed_studios: formData.allowed_studios || [],
-            can_view_money: Boolean(formData.can_view_money),
-            can_upload_data: Boolean(formData.can_upload_data),
-            can_edit_data: Boolean(formData.can_edit_data),
-            can_reset_data: Boolean(formData.can_reset_data),
-            can_manage_users: Boolean(formData.can_manage_users),
-            can_view_admin_logs: Boolean(formData.can_view_admin_logs),
         });
 
     const handleSubmit = async (formData, setError, setSuccess) => {
@@ -130,7 +122,7 @@ const UserCreatePage = () => {
                     { label: "Groups", name: "groups", type: "multiselect", options: groupOptions },
                     { label: t("access.entireSites"), name: "allowed_sites", type: "multiselect", options: siteOptions },
                     { label: t("access.additionalStudios"), name: "allowed_studios", type: "multiselect", options: studioOptions },
-                    ...capabilityFormFields(t),
+
                     { label: "Contraseña", name: "password", type: "password" },
                     { label: "Repetir Contraseña", name: "password2", type: "password" },
                 ]}

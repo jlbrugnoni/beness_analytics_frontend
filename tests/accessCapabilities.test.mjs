@@ -44,3 +44,12 @@ test('explicit categories contain each visible permission once and requirements 
     }
     assert.ok(Object.values(evaluateCapabilities(Object.fromEntries(names.map(n => [n, true]))).capabilities).every(Boolean));
 });
+test('reason update permission is explicit and independent of contact and scheduling', () => {
+    assert.ok(capabilityCategories.followup.includes('can_update_followup_reason'));
+    const granted = evaluateCapabilities({...read, can_update_followup_reason: true}).capabilities;
+    assert.equal(granted.can_update_followup_reason, true);
+    assert.equal(granted.can_contact_clients, false);
+    assert.equal(granted.can_manage_other_case_activities, false);
+    assert.equal(evaluateCapabilities({can_update_followup_reason: true}).capabilities.can_update_followup_reason, false);
+    assert.equal(evaluateCapabilities({...read, can_contact_clients: true, can_view_other_cases: true, can_manage_other_case_activities: true}).capabilities.can_update_followup_reason, false);
+});

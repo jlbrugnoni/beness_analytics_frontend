@@ -1,3 +1,4 @@
+import AttendanceOutcome from '@/components/clients/AttendanceOutcome';
 import SourceFreshness from './SourceFreshness';
 import ClientFollowup,{ContactRestriction} from './ClientFollowup';
 import {visibleClientWarnings} from '@/constants/clientNotices.mjs';
@@ -141,6 +142,7 @@ export default function MonthlyClientDetails({row, month, open, onClose, onProfi
                                 {row.latest_imported_facts.recent_attendance?.length ?
                                     row.latest_imported_facts.recent_attendance.map(visit=><Paper variant="outlined" key={visit.id} sx={{p:1.5}}>
                                         <Typography fontWeight={600}>{fmt(visit.date)} · {visit.time || '—'}</Typography>
+                                        <AttendanceOutcome outcome={visit.outcome} t={t} />
                                         <Fact label={t('overview.attendanceService')}>{visit.service || t('overview.unknownService')}</Fact>
                                         <Typography variant="caption" color="text.secondary">{visit.studio}</Typography>
                                     </Paper>) : <Typography variant="body2" color="text.secondary">{t('overview.noAttendance')}</Typography>}

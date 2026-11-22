@@ -1,5 +1,7 @@
 export const followupBoardTranslations={
  en:{
+  'board.statusChanged':'Status changed','board.statusChangedHelp':'Current classification differs from the opening reason. A new month can also change the category. Review the evidence before deciding whether to close the case.',
+  'board.reasons':'Case reasons','board.allReasons':'All reasons',
   'nav.followups':'Follow-ups','board.title':'Follow-ups','board.subtitle':'Your daily client follow-up work',
   'board.mine':'My cases','board.unassigned':'Unassigned','board.all':'All cases','board.ownership':'Case ownership',
   'board.overdue':'Overdue','board.today':'Today','board.upcoming':'Upcoming','board.awaiting_confirmation':'Awaiting confirmation','board.needs_review':'Needs review',
@@ -17,6 +19,8 @@ export const followupBoardTranslations={
   'board.updated':'Assignment updated.','board.retry':'Try again'
  },
  es:{
+  'board.statusChanged':'Estado cambiado','board.statusChangedHelp':'La clasificación actual es distinta del motivo inicial. Un cambio de mes también puede cambiar la categoría. Revisa la información antes de decidir si corresponde cerrar el caso.',
+  'board.reasons':'Motivos de seguimiento','board.allReasons':'Todos los motivos',
   'nav.followups':'Seguimientos','board.title':'Seguimientos','board.subtitle':'El seguimiento diario de tus clientes',
   'board.mine':'Mis casos','board.unassigned':'Sin asignar','board.all':'Todos los casos','board.ownership':'Responsable de los casos',
   'board.overdue':'Atrasados','board.today':'Hoy','board.upcoming':'Próximos','board.awaiting_confirmation':'Pendientes de confirmación','board.needs_review':'Necesitan revisión',

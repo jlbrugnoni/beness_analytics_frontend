@@ -1,3 +1,4 @@
+import AttendanceOutcome from '@/components/clients/AttendanceOutcome';
 import ContactHistory from '@/components/clients/ContactHistory';
 import ClientCaseHistory from '@/components/clients/ClientCaseHistory';
 import ClientFollowup from '@/components/clients/ClientFollowup';
@@ -181,7 +182,7 @@ function ProfileHistory({clientId,token,base,scope,context,enabled,canViewMoney,
         {error?<Alert severity="error" action={<Button onClick={retry}>{t('overview.retry')}</Button>}>{t('clients.history.loadError')}</Alert>:!data?<LinearProgress aria-label={t('common.loading')} />:null}
         {data && !rows.length && <Typography sx={{p:3}}>{t('common.noRecordsFound')}</Typography>}
         {mobile ? <Stack spacing={1} sx={{p:1.5}}>{rows.map(row=><Paper key={`${row.type}-${row.id}`} variant="outlined" sx={{p:1.5}}>
-            <Stack direction="row" justifyContent="space-between" gap={1}><Typography fontWeight={600}>{displayDate(row.date,language)} {row.time || ''}</Typography><Typography variant="body2">{outcome(row)}</Typography></Stack>
+            <Stack direction="row" justifyContent="space-between" gap={1}><Typography fontWeight={600}>{displayDate(row.date,language)} {row.time || ''}</Typography>{row.type==='attendance'?<AttendanceOutcome outcome={row.outcome} t={t} />:<Typography variant="body2">{outcome(row)}</Typography>}</Stack>
             <Typography sx={{overflowWrap:'anywhere'}}>{detail(row)}</Typography><Typography variant="body2" color="text.secondary">{row.studio || t('common.unknown')}{row.staff?` · ${row.staff}`:''}</Typography>
             {row.activation_date && <Typography variant="body2">{t('clients.activationDate')}: {displayDate(row.activation_date,language)} · {t('clients.expirationDate')}: {displayDate(row.expiration_date,language)}</Typography>}
             {type==='timeline' && <Chip size="small" label={t(`clients.history.${{attendance:'attendance',purchase:'purchases',membership:'membership'}[row.type]}`)} />}
@@ -192,7 +193,7 @@ function ProfileHistory({clientId,token,base,scope,context,enabled,canViewMoney,
                 <TableCell sx={{whiteSpace:'nowrap'}}>{displayDate(row.date,language)}<Typography variant="caption" display="block">{row.time}</Typography></TableCell>
                 {type==='timeline' && <TableCell>{t(`clients.history.${{attendance:'attendance',purchase:'purchases',membership:'membership'}[row.type]}`)}</TableCell>}
                 <TableCell><Typography variant="body2">{detail(row)}</Typography>{row.staff && <Typography variant="caption">{row.staff}</Typography>}{row.activation_date && <Typography variant="caption" display="block">{t('clients.activationDate')}: {displayDate(row.activation_date,language)} · {t('clients.expirationDate')}: {displayDate(row.expiration_date,language)}</Typography>}</TableCell>
-                <TableCell>{row.studio || t('common.unknown')}</TableCell><TableCell>{outcome(row)}</TableCell>{canViewMoney && <TableCell align="right">{amount(row)}</TableCell>}
+                <TableCell>{row.studio || t('common.unknown')}</TableCell><TableCell>{row.type==='attendance'?<AttendanceOutcome outcome={row.outcome} t={t} />:outcome(row)}</TableCell>{canViewMoney && <TableCell align="right">{amount(row)}</TableCell>}
             </TableRow>)}</TableBody>
         </Table></TableContainer>}
         {data && <TablePagination component="div" count={data.count} page={Math.max(0,data.page-1)} rowsPerPage={size} rowsPerPageOptions={[10,25,50,100]}

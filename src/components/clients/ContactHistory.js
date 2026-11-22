@@ -27,6 +27,7 @@ function HistoryList({clientId,caseId,kind,active,epoch,query,base,token,t,langu
             <Typography variant="body2">{item.actor.name} · {actualTime(item.occurred_at,item.timezone || zone,language)}</Typography>
             <Typography variant="caption" color="text.secondary">{item.studio.name}{kind==='contacts'?` · ${t(`contact.${item.direction}`)}`:''}</Typography>
             {item.notes && <Typography variant="body2" sx={{mt:1,whiteSpace:'pre-wrap'}}>{item.notes}</Typography>}
+            {item.reason_change && <Typography variant="body2">{t(`crm.reason.${item.reason_change.from}`)} → {t(`crm.reason.${item.reason_change.to}`)}</Typography>}
             {item.interaction_state==='awaiting_reply' && <Chip size="small" color="warning" label={t('reply.title')} sx={{mt:1}} />}
             {item.response && <Box sx={{mt:1,pl:1.5,borderLeft:'2px solid',borderColor:'divider'}}>
                 <Typography variant="body2" fontWeight={600}>{t('reply.response')} · {t(`contact.outcome.${item.response.outcome}`)}</Typography>

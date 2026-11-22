@@ -9,7 +9,7 @@ export default function ClientFollowup({info,canRead,canCreate,onOpen,onCreate,t
         {expanded && <Box><Typography fontWeight={600}>{t('crm.current')}</Typography><Typography variant="caption" color="text.secondary">{t('crm.currentHelp')}</Typography></Box>}
         {current ? <>
             <Chip size="small" variant={current.status==='closed'?'outlined':'filled'} color={current.status==='restricted_review'?'warning':current.status==='awaiting_confirmation'?'info':current.status==='open'?'primary':'default'} label={t(`crm.status.${current.status}`)} />
-            <Typography variant="body2" sx={{overflowWrap:'anywhere',maxWidth:'100%'}}>{current.shared_mode?t('shared.queue'):current.assigned_to?.name || t('crm.unassigned')}</Typography>
+            {!current.shared_mode && <Typography variant="body2" sx={{overflowWrap:'anywhere',maxWidth:'100%'}}>{current.assigned_to?.name || t('crm.unassigned')}</Typography>}
             {current.next_contact && <Typography variant="caption" color="text.secondary">{t('crm.nextContact')}: {displayDate(current.next_contact.date,language)}{contactTime(current.next_contact.time)?` · ${contactTime(current.next_contact.time)}`:''}</Typography>}
             {current.review_date && <Typography variant="caption" color="text.secondary">{t('crm.reviewDate')}: {displayDate(current.review_date,language)}</Typography>}
             <Button size="small" variant={compact?'text':'outlined'} onClick={()=>onOpen(current.id)}>{t('crm.openCase')}</Button>

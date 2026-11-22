@@ -48,11 +48,11 @@ const navItems = [
     { capability: "can_view_client_dashboard", href: "/clients", labelKey: "nav.clients", key: "clients", icon: PeopleIcon },
     { capability: "can_view_followup_cases", href: "/follow-ups", labelKey: "nav.followups", key: "followups", icon: ViewKanbanIcon },
     { allCapabilities: ["can_view_retention_dashboard", "can_view_client_profiles"], href: "/retention", labelKey: "nav.retention", key: "retention", icon: ReplayIcon },
-    { href: "/schedule", labelKey: "nav.schedule", key: "schedule", icon: EventNoteIcon },
+    { capability: "can_view_schedule", href: "/schedule", labelKey: "nav.schedule", key: "schedule", icon: EventNoteIcon },
     { href: "/uploads", labelKey: "nav.uploads", key: "uploads", icon: CloudUploadIcon, capability: "can_upload_data" },
     { href: "/imported", labelKey: "nav.imported", key: "imported", icon: AssessmentIcon, capability: "can_upload_data" },
-    { href: "/data", labelKey: "nav.data", key: "data", icon: StorageIcon },
-    { href: "/manual", labelKey: "nav.manual", key: "manual", icon: MenuBookIcon },
+    { capability: "can_view_data", href: "/data", labelKey: "nav.data", key: "data", icon: StorageIcon },
+    { capability: "can_view_manual", href: "/manual", labelKey: "nav.manual", key: "manual", icon: MenuBookIcon },
     { href: "/settings", labelKey: "nav.settings", key: "settings", icon: SettingsIcon },
 ];
 
