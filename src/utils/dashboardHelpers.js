@@ -17,7 +17,7 @@ import {
 
 import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";
-import Dialog from "@mui/material/Dialog";
+import Dialog from "@/components/ResponsiveDialog";
 import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
 import FormControlLabel from "@mui/material/FormControlLabel";
@@ -489,7 +489,7 @@ export const InsightCard = ({ title, value, caption, delta, details = [], action
 export const BreakdownTable = ({ title, rows, nameKey = "name", valueKey = "total", money = false, t }) => (
     <Paper style={{ padding: "16px" }}>
         <h2 style={{ marginTop: 0 }}>{title}</h2>
-        <TableContainer>
+        <TableContainer tabIndex={0}>
             <Table size="small">
                 <TableHead>
                     <TableRow>
@@ -523,7 +523,7 @@ export const BreakdownTable = ({ title, rows, nameKey = "name", valueKey = "tota
 export const OccupationTable = ({ title, rows, labelKey = "name", t }) => (
     <Paper style={{ padding: "16px" }}>
         <h2 style={{ marginTop: 0 }}>{title}</h2>
-        <TableContainer style={{ maxHeight: 360 }}>
+        <TableContainer tabIndex={0} style={{ maxHeight: 360 }}>
             <Table size="small" stickyHeader>
                 <TableHead>
                     <TableRow>
@@ -557,7 +557,7 @@ export const OccupationTable = ({ title, rows, labelKey = "name", t }) => (
 export const OccupancySlotTable = ({ title, rows, t }) => (
     <Paper style={{ padding: "16px" }}>
         <h2 style={{ marginTop: 0 }}>{title}</h2>
-        <TableContainer style={{ maxHeight: 360 }}>
+        <TableContainer tabIndex={0} style={{ maxHeight: 360 }}>
             <Table size="small" stickyHeader>
                 <TableHead>
                     <TableRow>
@@ -596,7 +596,7 @@ export const OccupancySlotTable = ({ title, rows, t }) => (
 export const RetentionTable = ({ title, rows, t }) => (
     <Paper style={{ padding: "16px" }}>
         <h2 style={{ marginTop: 0 }}>{title}</h2>
-        <TableContainer style={{ maxHeight: 360 }}>
+        <TableContainer tabIndex={0} style={{ maxHeight: 360 }}>
             <Table size="small" stickyHeader>
                 <TableHead>
                     <TableRow>
@@ -738,7 +738,7 @@ export const RetentionDetailTable = ({
         return value || "N/A";
     };
     return (
-        <TableContainer style={{ maxHeight: 520 }}>
+        <TableContainer tabIndex={0} style={{ maxHeight: 520 }}>
             <Table size="small" stickyHeader>
                 <TableHead>
                     <TableRow>
@@ -819,7 +819,7 @@ export const RetentionActivityDialog = ({
                         <div style={{
                             display: "grid",
                             gap: "12px",
-                            gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))",
+                            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 170px), 1fr))",
                         }}>
                             {[
                                 [t("common.service"), details.last_tracked_purchase.service, false],
@@ -971,7 +971,7 @@ export const RetentionPurchaseHistoryDialog = ({
 export const InstructorQualityTable = ({ rows, t }) => (
     <Paper style={{ padding: "16px" }}>
         <h2 style={{ marginTop: 0 }}>{t("dashboard.charts.instructorQuality")}</h2>
-        <TableContainer style={{ maxHeight: 360 }}>
+        <TableContainer tabIndex={0} style={{ maxHeight: 360 }}>
             <Table size="small" stickyHeader>
                 <TableHead>
                     <TableRow>
@@ -1366,7 +1366,7 @@ export const CompletedVisitsRankingChart = ({ title, rows, limit = 10, wide = fa
     }));
 
     return (
-        <Paper style={{ padding: "16px", gridColumn: wide ? "span 2" : "auto" }}>
+        <Paper className={wide?"responsive-wide-card":undefined} style={{ padding: "16px", gridColumn: wide ? "span 2" : "auto" }}>
             <h2 style={{ marginTop: 0 }}>{title}</h2>
             <div style={{ width: "100%", height: 340 }}>
                 <ResponsiveContainer>
@@ -1404,7 +1404,7 @@ export const CompletedVisitsByHourChart = ({ rows, wide = false, action, t }) =>
     }));
 
     return (
-        <Paper style={{ padding: "16px", gridColumn: wide ? "span 2" : "auto" }}>
+        <Paper className={wide?"responsive-wide-card":undefined} style={{ padding: "16px", gridColumn: wide ? "span 2" : "auto" }}>
             <Stack direction="row" alignItems="center" justifyContent="space-between" gap={2} flexWrap="wrap" style={{ marginBottom: "8px" }}>
                 <h2 style={{ margin: 0 }}>{t("dashboard.charts.completedVisitsByHour")}</h2>
                 {action}
@@ -1434,7 +1434,7 @@ export const CompletedVisitsByHourChart = ({ rows, wide = false, action, t }) =>
 
 
 export const WeeklyAttendanceComparisonChart = ({ rows, wide = false, action, t }) => (
-    <Paper style={{ padding: "16px", gridColumn: wide ? "span 2" : "auto" }}>
+    <Paper className={wide?"responsive-wide-card":undefined} style={{ padding: "16px", gridColumn: wide ? "span 2" : "auto" }}>
         <Stack direction="row" alignItems="center" justifyContent="space-between" gap={2} style={{ marginBottom: "8px" }}>
             <h2 style={{ margin: 0 }}>{t("dashboard.charts.completedVisitsVsPreviousWeek")}</h2>
             {action}
@@ -1466,7 +1466,7 @@ export const BookingQualityChart = ({ rows, wide = false, action, t }) => {
     }));
 
     return (
-        <Paper style={{ padding: "16px", gridColumn: wide ? "span 2" : "auto" }}>
+        <Paper className={wide?"responsive-wide-card":undefined} style={{ padding: "16px", gridColumn: wide ? "span 2" : "auto" }}>
             <Stack direction="row" alignItems="center" justifyContent="space-between" gap={2} style={{ marginBottom: "8px" }}>
                 <h2 style={{ margin: 0 }}>{t("dashboard.charts.bookingQualityByDay")}</h2>
                 {action}
@@ -1747,7 +1747,7 @@ export const BookingQualityWeekdayHistoryChart = ({ rows, t }) => (
 
 
 export const WeeklyOccupancyComparisonChart = ({ rows, wide = false, action, t }) => (
-    <Paper style={{ padding: "16px", gridColumn: wide ? "span 2" : "auto" }}>
+    <Paper className={wide?"responsive-wide-card":undefined} style={{ padding: "16px", gridColumn: wide ? "span 2" : "auto" }}>
         <Stack direction="row" alignItems="center" justifyContent="space-between" gap={2} style={{ marginBottom: "8px" }}>
             <h2 style={{ margin: 0 }}>{t("dashboard.charts.occupancyVsPreviousWeek")}</h2>
             {action}
@@ -1841,7 +1841,7 @@ export const OccupancyHourMatrix = ({ data, view, weekday, totals = false, t }) 
     }
 
     return <>
-        <TableContainer sx={{ maxWidth: "100%", maxHeight: "65vh", overflow: "auto", border: "1px solid #e2e8f0", borderRadius: 2 }}>
+        <TableContainer className="occupancy-matrix" sx={{ maxWidth: "100%", maxHeight: "65vh", overflow: "auto", border: "1px solid #e2e8f0", borderRadius: 2 }}>
             <Table stickyHeader sx={{ minWidth: Math.max(720, 150 + activeHours.length * 96 + (totals ? 130 : 0)) }}>
                 <TableHead><TableRow>
                     <TableCell sx={{ position: "sticky", left: 0, zIndex: 4, minWidth: 150, background: "#f8fafc", fontWeight: 800 }}>{t("dashboard.matrix.day")}</TableCell>
@@ -1895,7 +1895,7 @@ export const TrialConversionFunnelChart = ({ conversion, t }) => {
     }));
 
     return (
-        <Paper style={{ padding: "16px", gridColumn: "span 2" }}>
+        <Paper className="responsive-wide-card" style={{ padding: "16px", gridColumn: "span 2" }}>
             <h2 style={{ marginTop: 0 }}>{t("dashboard.charts.trialConversionFunnel")}</h2>
             <div style={{ width: "100%", height: 320 }}>
                 <ResponsiveContainer>
@@ -1931,7 +1931,7 @@ export const TrialActivityByDateChart = ({ rows, t }) => {
     }));
 
     return (
-        <Paper style={{ padding: "16px", gridColumn: "span 2" }}>
+        <Paper className="responsive-wide-card" style={{ padding: "16px", gridColumn: "span 2" }}>
             <h2 style={{ marginTop: 0 }}>{t("dashboard.charts.trialActivityByDate")}</h2>
             <div style={{ width: "100%", height: 320 }}>
                 <ResponsiveContainer>
@@ -2089,7 +2089,7 @@ export const ConversionTrendChart = ({ rows, view, t }) => {
 export const TrialConversionTable = ({ rows, t }) => (
     <Paper style={{ padding: "16px", gridColumn: "1 / -1" }}>
         <h2 style={{ marginTop: 0 }}>{t("dashboard.table.trialClientFollowUp")}</h2>
-        <TableContainer style={{ maxHeight: 460 }}>
+        <TableContainer tabIndex={0} style={{ maxHeight: 460 }}>
             <Table stickyHeader size="small">
                 <TableHead>
                     <TableRow>
@@ -2149,7 +2149,7 @@ export const ConversionDashboardSection = ({ conversion, comparisonConversion, p
                     No trial-class price options are marked yet. Mark them in Data &gt; Pricing Options.
                 </Alert>
             )}
-            <div style={{ display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))" }}>
+            <div style={{ display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))" }}>
                 <KpiCard
                     label={t("dashboard.kpi.trialVisits")}
                     value={formatNumber(conversion?.attended_trials)}
@@ -2197,7 +2197,7 @@ export const ConversionDashboardSection = ({ conversion, comparisonConversion, p
                 <KpiCard label={t("dashboard.kpi.notConverted")} value={formatNumber(conversion?.not_converted_clients)} />
                 <KpiCard label={t("dashboard.kpi.avgDaysToConvert")} value={formatNumber(Number(conversion?.average_days_to_conversion || 0).toFixed(1))} />
             </div>
-            <div style={{ display: "grid", gap: "16px", gridTemplateColumns: "repeat(auto-fit, minmax(360px, 1fr))" }}>
+            <div style={{ display: "grid", gap: "16px", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 360px), 1fr))" }}>
                 <TrialConversionFunnelChart conversion={conversion} t={t} />
                 {mode === "weekly" && <TrialActivityByDateChart rows={conversion?.by_date} t={t} />}
                 <TrialConversionRankingChart title={t("dashboard.charts.trialConversionByInstructor")} rows={conversion?.by_instructor} t={t} />
@@ -2261,7 +2261,7 @@ export const CapacityUsageCard = ({ occupation, action, t }) => {
             <div style={{ height: "18px", background: "#eef1f4", borderRadius: "9px", overflow: "hidden" }}>
                 <div style={{ width: `${width}%`, height: "100%", background: "#2f6f73" }} />
             </div>
-            <div style={{ display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))" }}>
+            <div className="capacity-metrics" style={{ display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 160px), 1fr))" }}>
                 <div>
                     <div style={{ color: "#666", fontSize: "13px", fontWeight: 700, textTransform: "uppercase" }}>{t("dashboard.kpi.attendanceUsed")}</div>
                     <div style={{ fontSize: "26px", fontWeight: 800 }}>{formatNumber(attended)}</div>

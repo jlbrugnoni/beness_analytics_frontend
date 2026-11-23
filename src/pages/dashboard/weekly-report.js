@@ -1,3 +1,4 @@
+import ResponsiveToolbar from "@/components/ResponsiveToolbar";
 import Head from "next/head";
 import { useRouter } from "next/router";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -437,7 +438,7 @@ function StaffTable({ rows, weeks, t, exportMode = false }) {
             <Typography variant="body2" color="text.secondary" style={{ marginTop: -6, marginBottom: 12 }}>
                 {t("weeklyReport.metrics.classesAssistances")}
             </Typography>
-            <TableContainer style={{ maxHeight: exportMode ? "100%" : 440, overflow: exportMode ? "hidden" : undefined }}>
+            <TableContainer tabIndex={0} style={{ maxHeight: exportMode ? "100%" : 440, overflow: exportMode ? "hidden" : undefined }}>
                 <Table size="small" stickyHeader>
                     <TableHead>
                         <TableRow>
@@ -702,7 +703,7 @@ export default function WeeklyReportPage() {
             <Head>
                 <title>Beness Analytics | {t("weeklyReport.title")}</title>
             </Head>
-            <div className={styles.container}>
+            <div className={`${styles.container} responsive-dashboard`}>
                 <div style={{ width: "100%", display: "grid", gap: "16px" }}>
                     <Stack direction="row" alignItems="center" spacing={1} style={{ marginBottom: "4px" }}>
                         <IconButton size="small" onClick={() => router.push("/dashboard")}>
@@ -715,7 +716,7 @@ export default function WeeklyReportPage() {
 
                     {error && <Alert severity="error">{error}</Alert>}
 
-                    <Paper
+                    <ResponsiveToolbar
                         elevation={2}
                         style={{
                             position: "sticky",
@@ -734,7 +735,7 @@ export default function WeeklyReportPage() {
                                     </IconButton>
                                 </span>
                             </Tooltip>
-                            <div style={{ minWidth: "220px", textAlign: "center" }}>
+                            <div style={{ minWidth: 0, flex: "1 1 0", textAlign: "center" }}>
                                 <div style={{ fontSize: "17px", fontWeight: 700, lineHeight: 1.3 }}>{activePeriodTitle}</div>
                                 <div style={{ color: "#666", fontSize: "12px" }}>
                                     {formatDisplayDate(activeDateRange.date_from, t)} - {formatDisplayDate(activeDateRange.date_to, t)}
@@ -780,7 +781,7 @@ export default function WeeklyReportPage() {
                             </Button>
                         </Stack>
                         {advancedFiltersOpen && (
-                            <div style={{ display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", borderTop: "1px solid #f0f0f0", paddingTop: "8px" }}>
+                            <div style={{ display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))", borderTop: "1px solid #f0f0f0", paddingTop: "8px" }}>
                                 <TextField
                                     select
                                     label={t("common.period")}
@@ -825,7 +826,7 @@ export default function WeeklyReportPage() {
                             </div>
                         )}
                         {loading && <LinearProgress />}
-                    </Paper>
+                    </ResponsiveToolbar>
 
                     <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" alignItems={{ xs: "flex-start", sm: "center" }} spacing={1.5}>
                         <div style={{ display: "grid", gap: "4px" }}>
@@ -885,7 +886,7 @@ export default function WeeklyReportPage() {
                                 </Typography>
                         </div>
 
-                        <div style={{ display: "grid", gap: "16px", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}>
+                        <div style={{ display: "grid", gap: "16px", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))" }}>
                             <Paper style={{ padding: "16px" }}>
                                 <Typography variant="body2" color="text.secondary" fontWeight={700}>{t("weeklyReport.metrics.attendedTrials")}</Typography>
                                 <Typography variant="h4" fontWeight={800}>{formatNumber(currentWeek.attended_trials)}</Typography>

@@ -97,3 +97,57 @@ a {
   }
 
 }
+/* Shared responsive report and touch surfaces. */
+.responsive-dashboard { min-width: 0; }
+.responsive-dashboard [style*="grid"] > * { min-width: 0; }
+.responsive-dashboard .MuiPaper-root { max-width: 100%; }
+.responsive-dashboard .MuiTableContainer-root { max-width: 100%; overscroll-behavior-x: contain; }
+.responsive-dashboard .recharts-responsive-container { min-width: 0; }
+@media (max-width:1199px) {
+  .responsive-dashboard .MuiStack-root { flex-wrap: wrap; row-gap: 8px; }
+  .responsive-dashboard .MuiTabs-root { max-width: 100%; }
+}
+@media (max-width:599px) {
+  .responsive-dashboard h2 { font-size: 1.25rem; line-height: 1.35; }
+  .responsive-dashboard .MuiPaper-root { padding: 12px; }
+  .responsive-dashboard .MuiTableCell-root { padding: 10px 8px !important; }
+  .responsive-dashboard .MuiTable-root { min-width: 420px; }
+  .occupancy-matrix .MuiTableCell-root:first-child { min-width: 90px !important; max-width: 90px; }
+  .occupancy-matrix .MuiTableCell-root:last-child { min-width: 72px !important; }
+  .MuiButton-root { min-height: 44px; }
+  .MuiIconButton-root { min-width: 44px; min-height: 44px; }
+  .MuiDialogActions-root { flex-wrap: wrap; gap: 8px; padding: 12px !important; }
+  .MuiDialogActions-root .MuiButton-root { margin-left: 0; }
+  .MuiTablePagination-toolbar { flex-wrap: wrap; justify-content: flex-end; padding: 8px !important; gap: 4px; }
+  .MuiTablePagination-spacer { display: none; }
+  .MuiTab-root { min-height: 48px; }
+  input, textarea, select, .MuiInputBase-input { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
+.responsive-operational { min-width: 0; }
+.responsive-operational [style*="grid"] > * { min-width: 0; }
+.responsive-operational .MuiTableContainer-root { max-width: 100%; overscroll-behavior-x: contain; }
+.responsive-operational .MuiTable-root { min-width: 600px; }
+.responsive-operational .MuiPaper-root { max-width: 100%; }
+@media (max-width:767px) {
+ .responsive-operational [style*="flex"] { row-gap: 10px; }
+ .responsive-operational .MuiButton-root { white-space: normal; }
+ .responsive-operational .MuiDialog-paper { margin: 12px; max-width: calc(100% - 24px); }
+}
+@media (max-width:599px) {
+ .capacity-metrics { grid-template-columns: repeat(2, minmax(0,1fr)) !important; }
+ .capacity-metrics > div { overflow-wrap: anywhere; }
+}
+@media (max-width:1199px) {
+ /* Spanning two tracks in a one-track grid creates an implicit overflowing column. */
+ .responsive-dashboard .responsive-wide-card { grid-column: 1 / -1 !important; }
+}
+.MuiDialog-paperFullScreen { height: 100dvh; max-height: 100dvh; }
+@media (max-width:599px) {
+ .MuiDialogActions-root { padding-bottom: max(12px, env(safe-area-inset-bottom)) !important; }
+}
+@media (max-width:767px) {
+ .responsive-dashboard .MuiTableContainer-root:not(.occupancy-matrix) { max-height: none !important; }
+}

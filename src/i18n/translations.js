@@ -1,3 +1,4 @@
+import {responsiveTranslations} from './responsive.mjs';
 import {reasonUpdateTranslations} from './reasonUpdate.mjs';
 import {awaitingRepliesTranslations} from './awaitingReplies.mjs';
 import {sharedWorkflowTranslations} from "./sharedWorkflow.mjs";
@@ -46,6 +47,7 @@ export const translations = {
         ...sharedWorkflowTranslations.en,
         ...awaitingRepliesTranslations.en,
         ...reasonUpdateTranslations.en,
+        ...responsiveTranslations.en,
         "access.analyticsScopeNotice": "Totals and client history include only your authorized studios and selected filters. Spending is calculated within that scope.",
         "access.entireSites": "Entire sites (all current and future studios)",
         "access.additionalStudios": "Individually selected studios",
@@ -824,6 +826,7 @@ export const translations = {
         ...sharedWorkflowTranslations.es,
         ...awaitingRepliesTranslations.es,
         ...reasonUpdateTranslations.es,
+        ...responsiveTranslations.es,
         "access.analyticsScopeNotice": "Los totales y el historial incluyen solo los estudios autorizados y los filtros seleccionados. El gasto se calcula dentro de ese alcance.",
         "access.entireSites": "Sitios completos (todos los estudios actuales y futuros)",
         "access.additionalStudios": "Estudios seleccionados individualmente",

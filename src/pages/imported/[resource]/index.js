@@ -116,7 +116,7 @@ export default function ImportedResourcePage() {
     if (!config) {
         return (
             <MainPage>
-                <div className={styles.container}>Imported resource not found.</div>
+                <div className={`${styles.container} responsive-operational`}>Imported resource not found.</div>
             </MainPage>
         );
     }
@@ -191,7 +191,7 @@ export default function ImportedResourcePage() {
             <Head>
                 <title>Beness Analytics | {config.label}</title>
             </Head>
-            <div className={styles.container}>
+            <div className={`${styles.container} responsive-operational`}>
                 <div className={styles.titleContainer}>
                     <h1 className={styles.title}>{config.label}</h1>
                 </div>
@@ -200,7 +200,7 @@ export default function ImportedResourcePage() {
                 {success && <Alert severity="success" style={{ width: "90%", marginBottom: "12px" }}>{success}</Alert>}
 
                 <Paper style={{ width: "90%", padding: "16px", display: "grid", gap: "12px", marginBottom: "12px" }}>
-                    <div style={{ display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))" }}>
+                    <div style={{ display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))" }}>
                         <TextField
                             select
                             label="Site"
@@ -341,7 +341,7 @@ export default function ImportedResourcePage() {
                                 </p>
                             </div>
 
-                            <div style={{ display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))" }}>
+                            <div style={{ display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 160px), 1fr))" }}>
                                 {Object.entries(detail.counts || {}).map(([key, value]) => (
                                     <SummaryBox key={key} label={key.replaceAll("_", " ")} value={value} />
                                 ))}
@@ -349,7 +349,7 @@ export default function ImportedResourcePage() {
 
                             <Paper variant="outlined" style={{ padding: "14px" }}>
                                 <h3 style={{ marginTop: 0 }}>Changed / Created Version Samples</h3>
-                                <TableContainer style={{ maxHeight: 300 }}>
+                                <TableContainer tabIndex={0} style={{ maxHeight: 300 }}>
                                     <Table size="small" stickyHeader>
                                         <TableHead>
                                             <TableRow>
@@ -376,7 +376,7 @@ export default function ImportedResourcePage() {
 
                             <Paper variant="outlined" style={{ padding: "14px" }}>
                                 <h3 style={{ marginTop: 0 }}>Invalid Row Samples</h3>
-                                <TableContainer style={{ maxHeight: 300 }}>
+                                <TableContainer tabIndex={0} style={{ maxHeight: 300 }}>
                                     <Table size="small" stickyHeader>
                                         <TableHead>
                                             <TableRow>

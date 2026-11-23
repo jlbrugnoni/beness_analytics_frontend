@@ -176,7 +176,7 @@ export default function UnmatchedAttendance() {
             <Head>
                 <title>Beness Analytics | Unmatched Attendance</title>
             </Head>
-            <div className={styles.container}>
+            <div className={`${styles.container} responsive-operational`}>
                 <div className={styles.titleContainer}>
                     <h1 className={styles.title}>Unmatched Attendance</h1>
                 </div>
@@ -186,7 +186,7 @@ export default function UnmatchedAttendance() {
                     {success && <Alert severity="success">{success}</Alert>}
 
                     <Paper style={{ padding: "16px", display: "grid", gap: "12px" }}>
-                        <div style={{ display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))" }}>
+                        <div style={{ display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))" }}>
                             <TextField
                                 select
                                 label="Site"

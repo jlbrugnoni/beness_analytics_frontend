@@ -1,3 +1,4 @@
+import ResponsiveToolbar from "@/components/ResponsiveToolbar";
 import useScopedLocationFilters from "@/hooks/useScopedLocationFilters";
 import Head from "next/head";
 import { useRouter } from "next/router";
@@ -283,7 +284,7 @@ export default function TopClientsPage() {
             <Head>
                 <title>Beness Analytics | {t("dashboard.hub.topClients.title")}</title>
             </Head>
-            <div className={styles.container}>
+            <div className={`${styles.container} responsive-dashboard`}>
                 <div style={{ width: "95%", display: "grid", gap: "16px" }}>
                     <Stack direction="row" alignItems="center" spacing={1} style={{ marginBottom: "4px" }}>
                         <IconButton size="small" onClick={() => router.push("/dashboard")}>
@@ -298,7 +299,7 @@ export default function TopClientsPage() {
                         <div style={{ color: "#666" }}>{t("clients.rankings.description")}</div>
                     </div>
                     {error && <Alert severity="error">{error}</Alert>}
-                    <Paper
+                    <ResponsiveToolbar
                         elevation={2}
                         style={{
                             position: "sticky",
@@ -317,7 +318,7 @@ export default function TopClientsPage() {
                                     </IconButton>
                                 </span>
                             </Tooltip>
-                            <div style={{ minWidth: "220px", textAlign: "center" }}>
+                            <div style={{ minWidth: 0, flex: "1 1 0", textAlign: "center" }}>
                                 <div style={{ fontSize: "17px", fontWeight: 700, lineHeight: 1.3 }}>
                                     {formatMonthLabel(filters.month)}
                                 </div>
@@ -403,12 +404,12 @@ export default function TopClientsPage() {
                                 {loading ? t("common.loading") : t("common.apply")}
                             </Button>
                         </Stack>
-                    </Paper>
+                    </ResponsiveToolbar>
                     {rankings && (
                         <div style={{
                             display: "grid",
                             gap: "14px",
-                            gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+                            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))",
                         }}>
                             {definitions.map(([key, titleKey, formatter]) => (
                                 <RankingCard

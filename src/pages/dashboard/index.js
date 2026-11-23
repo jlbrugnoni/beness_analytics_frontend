@@ -187,7 +187,7 @@ export default function DashboardIndexPage() {
             <Head>
                 <title>Beness Analytics | {t("dashboard.title")}</title>
             </Head>
-            <div className={styles.container}>
+            <div className={`${styles.container} responsive-dashboard`}>
                 <div style={{ width: "100%", display: "grid", gap: "32px" }}>
 
                     {/* Header */}
@@ -208,7 +208,7 @@ export default function DashboardIndexPage() {
                             </Typography>
                             <Divider style={{ flex: 1 }} />
                         </Stack>
-                        <div style={{ display: "grid", gap: "16px", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))" }}>
+                        <div style={{ display: "grid", gap: "16px", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 240px), 1fr))" }}>
                             {visibleMonthly.map((card) => (
                                 <SectionCard key={card.href} card={card} router={router} t={t} />
                             ))}
@@ -223,7 +223,7 @@ export default function DashboardIndexPage() {
                             </Typography>
                             <Divider style={{ flex: 1 }} />
                         </Stack>
-                        <div style={{ display: "grid", gap: "16px", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))" }}>
+                        <div style={{ display: "grid", gap: "16px", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 240px), 1fr))" }}>
                             {visibleWeekly.map((card) => (
                                 <SectionCard key={card.href} card={card} router={router} t={t} />
                             ))}
@@ -238,7 +238,7 @@ export default function DashboardIndexPage() {
                             </Typography>
                             <Divider style={{ flex: 1 }} />
                         </Stack>
-                        <div style={{ display: "grid", gap: "16px", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))" }}>
+                        <div style={{ display: "grid", gap: "16px", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 240px), 1fr))" }}>
                             {visibleShared.map((card) => (
                                 <SectionCard key={card.href} card={card} router={router} t={t} />
                             ))}

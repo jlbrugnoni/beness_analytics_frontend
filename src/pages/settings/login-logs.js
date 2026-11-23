@@ -85,7 +85,7 @@ export default function LoginLogsPage() {
             <Head>
                 <title>Beness Analytics | Login Logs</title>
             </Head>
-            <div className={styles.container}>
+            <div className={`${styles.container} responsive-operational`}>
                 <div className={styles.titleContainer}>
                     <h1 className={styles.title}>Login Logs</h1>
                 </div>
@@ -93,7 +93,7 @@ export default function LoginLogsPage() {
                 {error && <Alert severity="error" style={{ width: "90%", marginBottom: "12px" }}>{error}</Alert>}
 
                 <Paper style={{ width: "90%", padding: "16px", display: "grid", gap: "12px", marginBottom: "12px" }}>
-                    <div style={{ display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))" }}>
+                    <div style={{ display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))" }}>
                         <TextField select label="Type" value={filters.login_type} onChange={(event) => updateFilter("login_type", event.target.value)}>
                             <MenuItem value="">All Types</MenuItem>
                             <MenuItem value="main">Login</MenuItem>

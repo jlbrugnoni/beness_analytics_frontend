@@ -157,7 +157,7 @@ const TableComponent = ({ data, columns, entityName, onInfo, onEdit, onEditSessi
 
     return (
         <>
-            <TableContainer component={Paper} className={styles.tableContainer}>
+            <TableContainer tabIndex={0} component={Paper} className={styles.tableContainer}>
                 <Table stickyHeader>
                     <TableHead>
                         <TableRow>

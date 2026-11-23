@@ -1,3 +1,4 @@
+import ResponsiveDisclosure from "@/components/ResponsiveDisclosure";
 import RoomIdentityManager from "@/components/RoomIdentityManager";
 import Head from "next/head";
 import Link from "next/link";
@@ -43,7 +44,7 @@ const SummaryBox = ({ label, value }) => (
 const ImpactGrid = ({ impact }) => {
     if (!impact) return null;
     return (
-        <div style={{ display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))" }}>
+        <div style={{ display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 160px), 1fr))" }}>
             <SummaryBox label="Raw Rows To Save" value={impact.raw_rows_to_save} />
             <SummaryBox label="New Records" value={impact.current_records_to_create} />
             <SummaryBox label="Modified Records" value={impact.current_records_to_update} />
@@ -449,7 +450,7 @@ export default function Uploads() {
             <Head>
                 <title>Beness Analytics | Uploads</title>
             </Head>
-            <div className={styles.container}>
+            <div className={`${styles.container} responsive-operational`}>
                 <div className={styles.titleContainer}>
                     <h1 className={styles.title}>Uploads</h1>
                 </div>
@@ -465,7 +466,7 @@ export default function Uploads() {
                                 {t(importResult.service_purchase_pending_rows ? "purchaseReview.uploadPending" : "purchaseReview.uploadComplete")}
                                 {" · "}{t("purchaseReview.import")}: {importResult.report_import_id}
                             </Alert>
-                            <div style={{ display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))" }}>
+                            <div style={{ display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 170px), 1fr))" }}>
                                 {Object.entries(importMetricLabels).filter(([key]) => importResult[key] !== undefined).map(([key, label]) => (
                                     <SummaryBox key={key} label={label} value={importResult[key]} />
                                 ))}
@@ -487,7 +488,7 @@ export default function Uploads() {
 
 
                     <Paper style={{ padding: "18px", display: "grid", gap: "16px" }}>
-                        <div style={{ display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}>
+                        <div style={{ display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))" }}>
                             <TextField
                                 select
                                 label="Site"
@@ -558,7 +559,7 @@ export default function Uploads() {
                                 <Button variant="text">Manage Data Tables</Button>
                             </Link>
                             {canResetData && (
-                                <>
+                                <ResponsiveDisclosure label={t("responsive.maintenance")}><div style={{display:"flex",flexWrap:"wrap",gap:12}}>
                                     <Button
                                         variant="outlined"
                                         onClick={handlePurchaseRepairAudit}
@@ -582,24 +583,24 @@ export default function Uploads() {
                                     >
                                         {resetting ? "Resetting..." : "Reset Analytics Data"}
                                     </Button>
-                                </>
+                                </div></ResponsiveDisclosure>
                             )}
                         </div>
                     </Paper>
 
-                    {["trainer_availability", "attendance_with_revenue"].includes(reportType) && access.capabilities?.can_edit_data && <RoomIdentityManager
+                    {["trainer_availability", "attendance_with_revenue"].includes(reportType) && access.capabilities?.can_edit_data && <ResponsiveDisclosure label={t("common.room", "Room")}><RoomIdentityManager
                         site={site} token={token} preview={preview} onChanged={file ? handlePreview : undefined}
-                    />}
+                    /></ResponsiveDisclosure>}
 
                     {canResetData && (
-                        <Paper style={{ padding: "18px", display: "grid", gap: "14px" }}>
+                        <ResponsiveDisclosure label={t("responsive.metricMaintenance")}><Paper style={{ padding: "18px", display: "grid", gap: "14px" }}>
                             <div>
                                 <h2 style={{ margin: 0 }}>Client Metric Maintenance</h2>
                                 <p style={{ marginBottom: 0, color: "#666" }}>
                                     Rebuild monthly and weekly client metrics from existing imported records.
                                 </p>
                             </div>
-                            <div style={{ display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))" }}>
+                            <div style={{ display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 190px), 1fr))" }}>
                                 <TextField
                                     type="date"
                                     label="Date From"
@@ -631,7 +632,7 @@ export default function Uploads() {
                                     {" "}and {clientMetricRebuildResult.total_weekly_rows || 0} weekly rows.
                                 </Alert>
                             )}
-                        </Paper>
+                        </Paper></ResponsiveDisclosure>
                     )}
 
                     {purchaseRepairResult && (
@@ -642,7 +643,7 @@ export default function Uploads() {
                                     ? "Dry-run only. No purchases were changed."
                                     : "Safe purchase repairs were applied."}
                             </Alert>
-                            <div style={{ display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))" }}>
+                            <div style={{ display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 170px), 1fr))" }}>
                                 <SummaryBox label="Safe Groups" value={purchaseRepairResult.safe_group_count || 0} />
                                 <SummaryBox label="Records To Merge" value={purchaseRepairResult.safe_purchase_records_to_merge || 0} />
                                 <SummaryBox label="Ambiguous Groups" value={purchaseRepairResult.ambiguous_group_count || 0} />
@@ -706,7 +707,7 @@ export default function Uploads() {
                                 </Alert>
                             )}
 
-                            <div style={{ display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))" }}>
+                            <div style={{ display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 150px), 1fr))" }}>
                                 <SummaryBox label="Data Rows" value={preview.row_counts.data_rows ?? preview.row_counts.class_rows} />
                                 <SummaryBox label="Valid Rows" value={preview.row_counts.valid_rows} />
                                 <SummaryBox label="Invalid Rows" value={preview.row_counts.invalid_rows} />
@@ -724,7 +725,7 @@ export default function Uploads() {
                             {preview.attendance && (
                                 <Paper style={{ padding: "18px" }}>
                                 <h2 style={{ marginTop: 0 }}>Attendance</h2>
-                                <div style={{ display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))" }}>
+                                <div style={{ display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 160px), 1fr))" }}>
                                     <SummaryBox label="Attended" value={preview.attendance.attended_inferred} />
                                     <SummaryBox label="Late Cancels" value={preview.attendance.late_cancel} />
                                     <SummaryBox label="No Shows" value={preview.attendance.no_show} />
@@ -736,7 +737,7 @@ export default function Uploads() {
                             {preview.sales && (
                                 <Paper style={{ padding: "18px" }}>
                                     <h2 style={{ marginTop: 0 }}>Sales</h2>
-                                    <div style={{ display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))" }}>
+                                    <div style={{ display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 160px), 1fr))" }}>
                                         <SummaryBox label="Sales" value={preview.sales.sale_count} />
                                         {canViewMoney && <SummaryBox label="Paid Total" value={formatValue(preview.sales.paid_total)} />}
                                         {canViewMoney && <SummaryBox label="Gross Item Total" value={formatValue(preview.sales.gross_item_total)} />}
@@ -749,7 +750,7 @@ export default function Uploads() {
                             {preview.services && (
                                 <Paper style={{ padding: "18px" }}>
                                     <h2 style={{ marginTop: 0 }}>Services</h2>
-                                    <div style={{ display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))" }}>
+                                    <div style={{ display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 160px), 1fr))" }}>
                                         <SummaryBox label="Purchases" value={preview.services.purchase_count} />
                                         {canViewMoney && <SummaryBox label="Total Amount" value={formatValue(preview.services.total_amount)} />}
                                         {canViewMoney && <SummaryBox label="Cash Equivalent" value={formatValue(preview.services.cash_equivalent)} />}
@@ -764,7 +765,7 @@ export default function Uploads() {
                             {preview.schedule && (
                                 <Paper style={{ padding: "18px" }}>
                                     <h2 style={{ marginTop: 0 }}>Schedule</h2>
-                                    <div style={{ display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))" }}>
+                                    <div style={{ display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 160px), 1fr))" }}>
                                         <SummaryBox label="Classes" value={preview.schedule.class_count} />
                                         <SummaryBox label="Valid Classes" value={preview.schedule.valid_class_count} />
                                         <SummaryBox label="Needs Review" value={preview.schedule.needs_review_count} />
@@ -992,7 +993,7 @@ export default function Uploads() {
                                         <Alert severity="info">{scheduleAutomation.reason || "Schedule automation skipped."}</Alert>
                                     ) : (
                                         <>
-                                            <div style={{ display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))" }}>
+                                            <div style={{ display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 170px), 1fr))" }}>
                                                 <SummaryBox label="Date From" value={scheduleAutomation.date_range?.from} />
                                                 <SummaryBox label="Date To" value={scheduleAutomation.date_range?.to} />
                                                 <SummaryBox label="Expected Created" value={scheduleAutomation.expected_slots?.created || 0} />

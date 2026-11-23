@@ -292,7 +292,7 @@ export default function WeeklyTemplateBuilder() {
             <Head>
                 <title>Beness Analytics | Weekly Template Builder</title>
             </Head>
-            <div className={styles.container}>
+            <div className={`${styles.container} responsive-operational`}>
                 <div className={styles.titleContainer}>
                     <h1 className={styles.title}>Weekly Template Builder</h1>
                 </div>
@@ -306,7 +306,7 @@ export default function WeeklyTemplateBuilder() {
                     )}
 
                     <Paper style={{ padding: "18px", display: "grid", gap: "14px" }}>
-                        <div style={{ display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))" }}>
+                        <div style={{ display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 190px), 1fr))" }}>
                             <TextField select label="Site" value={site} onChange={(event) => {
                                 setSite(event.target.value);
                                 setStudio("");
@@ -335,7 +335,7 @@ export default function WeeklyTemplateBuilder() {
                             </TextField>
                         </div>
 
-                        <div style={{ display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))" }}>
+                        <div style={{ display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 150px), 1fr))" }}>
                             <TextField label="Class Name" value={className} onChange={(event) => setClassName(event.target.value)} />
                             <TextField label="Duration" type="number" value={duration} onChange={(event) => setDuration(event.target.value)} />
                             <TextField
@@ -366,7 +366,7 @@ export default function WeeklyTemplateBuilder() {
                     </Paper>
 
                     <Paper style={{ padding: "12px", overflowX: "auto" }}>
-                        <div style={{ minWidth: "1120px", display: "grid", gridTemplateColumns: "74px repeat(7, minmax(140px, 1fr))", gap: "8px" }}>
+                        <div style={{ minWidth: "1120px", display: "grid", gridTemplateColumns: "74px repeat(7, minmax(min(100%, 140px), 1fr))", gap: "8px" }}>
                             <div />
                             {DAY_LABELS.map((label, weekday) => (
                                 <div key={label} style={{ display: "grid", gap: "8px" }}>

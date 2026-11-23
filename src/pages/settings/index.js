@@ -45,7 +45,7 @@ export default function Settings() {
             <Head>
                 <title>Beness Analytics | {t("settings.title")}</title>
             </Head>
-            <div className={styles.container}>
+            <div className={`${styles.container} responsive-operational`}>
                 <div className={styles.titleContainer}>
                     <h1 className={styles.title}>{t("settings.title")}</h1>
                 </div>

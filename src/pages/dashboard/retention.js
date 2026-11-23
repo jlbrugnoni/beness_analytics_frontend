@@ -1,3 +1,4 @@
+import ResponsiveToolbar from "@/components/ResponsiveToolbar";
 import useScopedLocationFilters from "@/hooks/useScopedLocationFilters";
 import Head from "next/head";
 import Link from "next/link";
@@ -18,7 +19,7 @@ import styles from "@/styles/tablePage.module.css";
 
 import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";
-import Dialog from "@mui/material/Dialog";
+import Dialog from "@/components/ResponsiveDialog";
 import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
 import IconButton from "@mui/material/IconButton";
@@ -414,7 +415,7 @@ export default function RetentionPage() {
             <Head>
                 <title>Beness Analytics | Retention</title>
             </Head>
-            <div className={styles.container}>
+            <div className={`${styles.container} responsive-dashboard`}>
                 <div style={{ width: "100%", display: "grid", gap: "16px" }}>
                     {/* Back button */}
                     <Stack direction="row" alignItems="center" spacing={1} style={{ marginBottom: "4px" }}>
@@ -429,7 +430,7 @@ export default function RetentionPage() {
                     {error && <Alert severity="error">{error}</Alert>}
 
                     {/* Sticky toolbar */}
-                    <Paper
+                    <ResponsiveToolbar
                         elevation={2}
                         style={{
                             position: "sticky",
@@ -448,7 +449,7 @@ export default function RetentionPage() {
                                     </IconButton>
                                 </span>
                             </Tooltip>
-                            <div style={{ minWidth: "220px", textAlign: "center" }}>
+                            <div style={{ minWidth: 0, flex: "1 1 0", textAlign: "center" }}>
                                 <div style={{ fontSize: "17px", fontWeight: 700, lineHeight: 1.3 }}>{activePeriodTitle}</div>
                                 <div style={{ color: "#666", fontSize: "12px" }}>
                                     {formatDisplayDate(activeDateRange.date_from, t)} - {formatDisplayDate(activeDateRange.date_to, t)}
@@ -494,7 +495,7 @@ export default function RetentionPage() {
                             </Button>
                         </Stack>
                         {advancedFiltersOpen && (
-                            <div style={{ display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", borderTop: "1px solid #f0f0f0", paddingTop: "8px" }}>
+                            <div style={{ display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))", borderTop: "1px solid #f0f0f0", paddingTop: "8px" }}>
                                 <TextField
                                     select
                                     label={t("common.period")}
@@ -541,10 +542,10 @@ export default function RetentionPage() {
                             </div>
                         )}
                         {loading && <LinearProgress />}
-                    </Paper>
+                    </ResponsiveToolbar>
 
                     {/* ── Retention content ──────────────────────────────────── */}
-                    <div style={{ display: "grid", gap: "16px", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))" }}>
+                    <div style={{ display: "grid", gap: "16px", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))" }}>
                         <InsightCard
                             title={t("dashboard.cards.currentMemberMix")}
                             value={formatNumber(retention?.current_month_members)}

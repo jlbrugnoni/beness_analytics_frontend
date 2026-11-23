@@ -1,5 +1,5 @@
 import {useEffect,useRef} from 'react';
-import {Alert,Box,Button,Chip,LinearProgress,Paper,Stack,Tooltip,Typography} from '@mui/material';
+import {Alert,Box,Button,Chip,LinearProgress,Paper,Stack,Tooltip,Typography,useMediaQuery} from '@mui/material';
 import {displayDate,fillText} from '@/constants/clientOverview.mjs';
 import {contactTime} from '@/constants/clientFollowup.mjs';
 import {actualTime} from '@/components/clients/ContactHistory';
@@ -33,22 +33,24 @@ export function QueueCard({row,onOpen,t,language}) {
     </Paper>;
 }
 export function BoardQueue({column,state,onOpen,onRetry,t,language,paused=false}) {
+    const phone=useMediaQuery('(max-width:767px)');
+    const tablet=useMediaQuery('(min-width:900px) and (max-width:1199px)');
     const {data,error,loading,loadMore}=state,sentinel=useRef(null),scroller=useRef(null);
     useEffect(()=>{
         const target=sentinel.current;
         if(!target || paused || loading || error || !data?.has_next || !globalThis.IntersectionObserver)return;
         const observer=new IntersectionObserver(entries=>{
             if(entries.some(entry=>entry.isIntersecting))loadMore();
-        },{root:scroller.current,rootMargin:'0px 0px 240px 0px'});
+        },{root:phone?scroller.current?.closest('main'):scroller.current,rootMargin:'0px 0px 240px 0px'});
         observer.observe(target);return ()=>observer.disconnect();
-    },[paused,loading,error,data,loadMore]);
-    return <Paper component="section" variant="outlined" aria-label={t(`board.${column}`)} sx={{minWidth:0,minHeight:260,height:'65vh',maxHeight:760,display:'flex',flexDirection:'column',overflow:'hidden',borderRadius:2,bgcolor:'grey.50'}}>
-            <Stack direction="row" justifyContent="space-between" alignItems="center" gap={1} sx={{p:1.5,flexShrink:0,borderBottom:'1px solid',borderColor:'divider'}}>
+    },[paused,loading,error,data,loadMore,phone]);
+    return <Paper component="section" variant="outlined" aria-label={t(`board.${column}`)} sx={{minWidth:0,minHeight:260,height:phone?'auto':tablet?'50dvh':'65dvh',maxHeight:phone?'none':760,display:'flex',flexDirection:'column',overflow:phone?'visible':'hidden',borderRadius:2,bgcolor:'grey.50'}}>
+            <Stack direction="row" justifyContent="space-between" alignItems="center" gap={1} sx={{position:phone?'sticky':'static',top:48,zIndex:2,bgcolor:'grey.50',p:1.5,flexShrink:0,borderBottom:'1px solid',borderColor:'divider'}}>
                 <Typography component="h2" variant="subtitle1" fontWeight={600}>{t(`board.${column}`)}</Typography>
                 <Chip size="small" label={data?.count ?? '—'} color={column==='overdue'?'warning':'default'} />
             </Stack>
         <Stack ref={scroller} data-followup-scroll={column} spacing={1.5} tabIndex={0} role="region" aria-label={t(`board.${column}`)} aria-busy={loading}
-            sx={{p:1.5,minHeight:0,overflowY:'auto',overscrollBehaviorY:'contain',scrollbarGutter:'stable',flex:1}}>
+            sx={{p:1.5,minHeight:0,overflowY:phone?'visible':'auto',overscrollBehaviorY:phone?'auto':'contain',scrollbarGutter:phone?'auto':'stable',flex:1}}>
             {error && <Alert severity="error" action={<Button size="small" onClick={onRetry}>{t('board.retry')}</Button>}>{t([401,403,404].includes(error)?'board.accessChanged':'board.error')}</Alert>}
             {!data && !error?<Box sx={{minHeight:80}}><LinearProgress aria-label={t('board.loading')} /></Box>:data &&
                     <>

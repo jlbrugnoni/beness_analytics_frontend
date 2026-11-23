@@ -1,3 +1,4 @@
+import SearchIcon from "@mui/icons-material/Search";
 import styles from "../styles/Principal.module.css";
 import { useState, useEffect } from "react";
 import axios from "axios";
@@ -60,6 +61,7 @@ const navItems = [
 export default function MainPage({ children }) {
     const router = useRouter();
     const [selectedIndex, setSelectedIndex] = useState(null);
+    const [searchOpen, setSearchOpen] = useState(false);
     const [navVisible, setNavVisible] = useState(false);
     const [navCollapsed, setNavCollapsed] = useState(false);
     const [showPage, setShowPage] = useState(false);
@@ -87,13 +89,19 @@ export default function MainPage({ children }) {
 
     useEffect(() => {
         if (typeof window === "undefined") return;
-        setNavCollapsed(localStorage.getItem("nav-collapsed") === "true");
+        const media=window.matchMedia('(max-width:1199px)');
+        const update=()=>{
+            const saved=localStorage.getItem(media.matches?'nav-tablet-collapsed':'nav-collapsed');
+            setNavCollapsed(saved===null?media.matches:saved==='true');
+        };
+        update();media.addEventListener('change',update);
+        return ()=>media.removeEventListener('change',update);
     }, []);
 
     const toggleCollapsed = () => {
         setNavCollapsed((prev) => {
             const next = !prev;
-            localStorage.setItem("nav-collapsed", String(next));
+            localStorage.setItem(window.innerWidth<=1199?"nav-tablet-collapsed":"nav-collapsed", String(next));
             return next;
         });
     };
@@ -221,6 +229,7 @@ export default function MainPage({ children }) {
 
     const openSearchedClient = (client) => {
         if (!client?.id) return;
+        setSearchOpen(false);
         setClientSearchInput("");
         setClientSearchOptions([]);
         router.push({
@@ -238,12 +247,12 @@ export default function MainPage({ children }) {
                 <div className={styles.backdrop} onClick={() => setNavVisible(false)} />
             )}
 
-            <header className={styles.header}>
+            <header className={`${styles.header} ${searchOpen?styles.searchOpen:""}`}>
                 <div className={styles.headerLeft}>
-                    <IconButton onClick={handleHamburger} size="small" className={styles.hamburger}>
+                    <IconButton aria-label={t("nav.menu", "Menu")} aria-expanded={navVisible || !navCollapsed} onClick={handleHamburger} size="small" className={styles.hamburger}>
                         <MenuIcon />
                     </IconButton>
-                    {access.capabilities?.can_view_client_profiles && <Autocomplete
+                    {access.capabilities?.can_view_client_profiles && <><IconButton className={styles.searchToggle} aria-label={t("clients.headerSearch.placeholder")} aria-expanded={searchOpen} onClick={()=>setSearchOpen(value=>!value)}><SearchIcon /></IconButton><Autocomplete
                         className={styles.clientSearch}
                         size="small"
                         options={clientSearchOptions}
@@ -263,6 +272,7 @@ export default function MainPage({ children }) {
                             <TextField
                                 {...params}
                                 placeholder={t("clients.headerSearch.placeholder")}
+                                inputProps={{...params.inputProps,"aria-label":t("clients.headerSearch.placeholder")}}
                                 InputProps={{
                                     ...params.InputProps,
                                     endAdornment: (
@@ -286,7 +296,7 @@ export default function MainPage({ children }) {
                                 </div>
                             </li>
                         )}
-                    />}
+                    /></>}
                 </div>
 
                 <Image
@@ -303,6 +313,7 @@ export default function MainPage({ children }) {
                     )}
                     <Tooltip title={t("nav.logout")} placement="bottom">
                         <IconButton
+                            aria-label={t("nav.logout")}
                             onClick={handleLogout}
                             size="small"
                             className={styles.logoutBtn}
@@ -316,11 +327,12 @@ export default function MainPage({ children }) {
             <div
                 className={[
                     styles.container,
+                    searchOpen ? styles.withSearch : "",
                     navCollapsed ? styles.collapsed : "",
                     navVisible ? styles.navVisible : "",
                 ].join(" ")}
             >
-                <nav className={styles.nav}>
+                <nav className={styles.nav} aria-label={t("nav.menu", "Menu")}>
                     <List component="div" disablePadding sx={{ px: 0.5, py: 0.75 }}>
                         {navItems.filter(hasRouteRequirement).map((item) => {
                             const Icon = item.icon;
@@ -387,7 +399,7 @@ export default function MainPage({ children }) {
                     </List>
                 </nav>
 
-                <main className={styles.main}>{(router.pathname.startsWith("/dashboard") || router.pathname.startsWith("/retention")) && <Alert severity="info" sx={{m: 2}}>{t("access.analyticsScopeNotice")}</Alert>}
+                <main className={styles.main}>{(router.pathname.startsWith("/dashboard") || router.pathname.startsWith("/retention")) && <details className={styles.scopeNote}><summary>{t("responsive.scope")}</summary><Alert severity="info" sx={{mt:1}}>{t("access.analyticsScopeNotice")}</Alert></details>}
                 {children}</main>
             </div>
         </>
