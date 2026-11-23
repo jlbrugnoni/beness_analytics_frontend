@@ -10,7 +10,7 @@ import {useRouter} from 'next/router';
 import {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import axios from 'axios';
 import {Alert, Box, Button, Chip, Collapse, IconButton, InputAdornment, LinearProgress, MenuItem, Paper,
-    Snackbar, Stack, Tab, TablePagination, Tabs, TextField, Tooltip, Typography} from '@mui/material';
+    Snackbar, Stack, Tab, TablePagination, Tabs, TextField, Tooltip, Typography, useMediaQuery} from '@mui/material';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import SearchIcon from '@mui/icons-material/Search';
@@ -30,6 +30,7 @@ import {ACTIVITIES,NON_MEMBER_STATES,ORDER_FIELDS,SEGMENTS,TRIAL_FILTERS,clearOv
 const useClientLayoutEffect=typeof window==='undefined'?useEffect:useLayoutEffect;
 
 export default function MonthlyClientsOverview() {
+    const phone=useMediaQuery('(max-width:599px)');
     const router=useRouter();
     const token=useFetchToken();
     const access=useAccess();
@@ -165,8 +166,8 @@ export default function MonthlyClientsOverview() {
                 <SourceFreshness compact state={freshness} onUpdate={updateSource} {...{t,language}} />
                 <Paper variant="outlined" sx={{overflow:'hidden',borderRadius:2}}>
                     <Tabs value={view.segment} onChange={(_,segment)=>commit({segment,category:'all',activity:'all',non_member_status:'all',trial:'all'})}
-                        variant="scrollable" scrollButtons="auto" allowScrollButtonsMobile aria-label={t('overview.subtitle')}>
-                        {SEGMENTS.map(segment=><Tab key={segment} value={segment} sx={{textTransform:'none',fontWeight:600,py:2}} label={<Stack direction="row" alignItems="center" gap={1}>
+                        variant={phone?"fullWidth":"scrollable"} scrollButtons="auto" allowScrollButtonsMobile aria-label={t('overview.subtitle')}>
+                        {SEGMENTS.map(segment=><Tab key={segment} value={segment} sx={{textTransform:'none',fontWeight:600,py:1.5,minWidth:0,fontSize:{xs:12,sm:14}}} label={<Stack direction={{xs:'column',sm:'row'}} alignItems="center" gap={1}>
                             <Tooltip title={t('overview.overlapHelp')}><span>{t(`overview.segment.${segment}`)}</span></Tooltip>{data && <Chip size="small" component="span" label={tabCount(segment)} />}
                         </Stack>} />)}
                     </Tabs>

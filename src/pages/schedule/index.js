@@ -1,3 +1,5 @@
+import ResponsiveDisclosure from "@/components/ResponsiveDisclosure";
+import {Tabs, Tab, useMediaQuery} from "@mui/material";
 import Head from "next/head";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -14,7 +16,7 @@ import styles from "@/styles/tablePage.module.css";
 import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
-import Dialog from "@mui/material/Dialog";
+import Dialog from "@/components/ResponsiveDialog";
 import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
 import IconButton from "@mui/material/IconButton";
@@ -181,6 +183,8 @@ const ClassCard = ({ item, onResolve, onViewAttendance, canEditData, t }) => {
 };
 
 export default function SchedulePage() {
+    const phone=useMediaQuery('(max-width:767px)');
+    const [agendaDay,setAgendaDay]=useState(0);
     const token = useFetchToken();
     const access = useAccess();
     const { t } = useI18n();
@@ -474,7 +478,7 @@ export default function SchedulePage() {
             <Head>
                 <title>Beness Analytics | {t("schedule.title")}</title>
             </Head>
-            <div className={styles.container}>
+            <div className={`${styles.container} responsive-operational`}>
                 <div className={styles.titleContainer}>
                     <h1 className={styles.title}>{t("schedule.title")}</h1>
                 </div>
@@ -483,7 +487,7 @@ export default function SchedulePage() {
                     {error && <Alert severity="error">{error}</Alert>}
 
                     <Paper style={{ padding: "18px", display: "grid", gap: "14px" }}>
-                        <div style={{ display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))" }}>
+                        <ResponsiveDisclosure label={t("responsive.filters")}>                        <div style={{ display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 190px), 1fr))" }}>
                             <TextField select label={t("common.site")} value={site} onChange={(event) => {
                                 setSite(event.target.value);
                                 setStudio("");
@@ -520,13 +524,13 @@ export default function SchedulePage() {
                                 onChange={(event) => setWeekStart(formatDate(startOfWeek(parseDate(event.target.value))))}
                                 InputLabelProps={{ shrink: true }}
                             />
-                        </div>
+                        </div></ResponsiveDisclosure>
                         <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
                             <Button variant="outlined" onClick={() => moveWeek(-7)}>{t("schedule.previousWeek")}</Button>
                             <Button variant="outlined" onClick={() => setWeekStart(formatDate(startOfWeek(new Date())))}>{t("schedule.thisWeek")}</Button>
                             <Button variant="outlined" onClick={() => moveWeek(7)}>{t("schedule.nextWeek")}</Button>
                             {canEditData && (
-                                <>
+                                <ResponsiveDisclosure label={t("responsive.maintenance")}><div style={{display:"flex",flexWrap:"wrap",gap:8}}>
                                     <Link href="/data/scheduled-classes">
                                         <Button variant="text">{t("schedule.manageScheduledClasses")}</Button>
                                     </Link>
@@ -548,7 +552,7 @@ export default function SchedulePage() {
                                     <Button variant="outlined" onClick={handleSyncTemplateCapacities} disabled={syncingCapacity || !site}>
                                         {syncingCapacity ? t("schedule.updating") : t("schedule.syncCapacities")}
                                     </Button>
-                                </>
+                                </div></ResponsiveDisclosure>
                             )}
                         </div>
                     </Paper>
@@ -593,7 +597,7 @@ export default function SchedulePage() {
                         </Alert>
                     )}
 
-                    <div style={{ display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))" }}>
+                    <ResponsiveDisclosure label={t("responsive.summary")}>                    <div style={{ display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 150px), 1fr))" }}>
                         <SummaryCard label={t("schedule.classes")} value={summary.total} />
                         <SummaryCard label={t("common.capacity")} value={summary.capacity} />
                         <SummaryCard label={t("schedule.attended")} value={summary.attended} />
@@ -610,6 +614,7 @@ export default function SchedulePage() {
                         )}
                     </div>
 
+                    </ResponsiveDisclosure>
                     {(summary.unreconciled > 0 || summary.zeroMatchedAttendance > 0) && (
                         <Alert severity="warning">
                             Review highlighted schedule cards before trusting occupancy. Unreconciled classes need template reconciliation; zero attendance usually means attendance matches need to be rebuilt or the MindBody attendance time/studio does not align with the scheduled class.
@@ -618,13 +623,14 @@ export default function SchedulePage() {
 
                     {loading && <Alert severity="info">{t("schedule.loading")}</Alert>}
 
+                    {phone && <Tabs value={agendaDay} onChange={(_,value)=>setAgendaDay(value)} variant="scrollable" scrollButtons="auto" allowScrollButtonsMobile aria-label={t("responsive.agenda")} sx={{position:"sticky",top:0,zIndex:2,bgcolor:"background.paper"}}>{weekDays.map((day,index)=><Tab key={day.value} value={index} label={`${day.label} ${day.value.slice(8)}`} />)}</Tabs>}
                     <div style={{
                         display: "grid",
                         gap: "12px",
-                        gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                        gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
                         alignItems: "start",
                     }}>
-                        {weekDays.map((day) => (
+                        {weekDays.filter((day,index)=>!phone || index===agendaDay).map((day) => (
                             <Paper key={day.value} style={{ padding: "12px", minHeight: "260px" }}>
                                 <div style={{ display: "flex", justifyContent: "space-between", gap: "8px", alignItems: "flex-start", marginBottom: "12px" }}>
                                     <div>

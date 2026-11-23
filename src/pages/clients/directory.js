@@ -1,3 +1,4 @@
+import {Box, Stack, Typography, useMediaQuery} from "@mui/material";
 import useScopedLocationFilters from "@/hooks/useScopedLocationFilters";
 import Head from "next/head";
 import { useRouter } from "next/router";
@@ -184,6 +185,7 @@ const downloadTextFile = (fileName, text, mimeType) => {
 
 
 export default function ClientsDirectory() {
+    const compact=useMediaQuery('(max-width:899px)');
     const router = useRouter();
     const token = useFetchToken();
     const access = useAccess();
@@ -337,7 +339,7 @@ export default function ClientsDirectory() {
             <Head>
                 <title>Beness Analytics | {t("clients.title")}</title>
             </Head>
-            <div className={styles.container}>
+            <div className={`${styles.container} responsive-operational`}>
                 <div className={styles.titleContainer}>
                     <h1 className={styles.title}>{t("clients.title")}</h1>
                     <Button variant="outlined" onClick={() => router.push({pathname:"/clients",query:{month:appliedFilters.month,
@@ -347,7 +349,7 @@ export default function ClientsDirectory() {
                 <div style={{ width: "95%", display: "grid", gap: "16px" }}>
                     {error && <Alert severity="error">{error}</Alert>}
                     <Paper style={{ padding: "18px", display: "grid", gap: "14px" }}>
-                        <div style={{ display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))" }}>
+                        <div style={{ display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))" }}>
                             <TextField
                                 select
                                 size="small"
@@ -457,7 +459,7 @@ export default function ClientsDirectory() {
                                     label={t("clients.populationPeriod")}
                                     value={filters.period}
                                     onChange={(event) => setFilter("period", event.target.value)}
-                                    style={{ minWidth: "220px" }}
+                                    style={{ minWidth: 0, flex: "1 1 180px" }}
                                 >
                                     <MenuItem value="month">{t("clients.period.month")}</MenuItem>
                                     <MenuItem value="last_3_months">{t("clients.period.last3")}</MenuItem>
@@ -471,7 +473,7 @@ export default function ClientsDirectory() {
                                     label={t("clients.metricsPeriod")}
                                     value={filters.metric_period}
                                     onChange={(event) => setFilter("metric_period", event.target.value)}
-                                    style={{ minWidth: "220px" }}
+                                    style={{ minWidth: 0, flex: "1 1 180px" }}
                                 >
                                     <MenuItem value="lifetime">{t("common.lifetime")}</MenuItem>
                                     <MenuItem value="month">{t("clients.period.month")}</MenuItem>
@@ -487,7 +489,21 @@ export default function ClientsDirectory() {
                     </Paper>
 
                     <Paper>
-                        <TableContainer>
+                        {compact?<Stack spacing={1.5} sx={{p:1.5}}>
+                            <Box sx={{display:'flex',flexWrap:'wrap',gap:1}} aria-label={t('responsive.sort')}>
+                                <SortLabel field="client">{t('common.client')}</SortLabel><SortLabel field="last_visit_date">{t('clients.lastVisit')}</SortLabel><SortLabel field="attended_visits">{t('clients.visits')}</SortLabel>
+                            </Box>
+                            {!loading && rows.length===0 && <Typography>{t('common.noRecordsFound')}</Typography>}
+                            {rows.map(row=><Paper key={row.client_id} variant="outlined" sx={{p:1.5,overflowWrap:'anywhere'}}><Stack spacing={1}>
+                                <Button disabled={!access.capabilities?.can_view_client_profiles} onClick={()=>openClient(row.client_id)} sx={{justifyContent:'flex-start',textAlign:'left',fontWeight:700,textTransform:'none'}}>{row.client}</Button>
+                                <Typography variant="caption">{row.mindbody_id} · {row.primary_studio || t('common.unknown')}</Typography>
+                                <Typography>{statusLabel(row.membership_status,t)}</Typography>
+                                <Box sx={{display:'flex',flexWrap:'wrap',gap:0.5}}>{(row.health_labels || []).slice(0,3).map(label=><Chip key={label.key} size="small" label={healthLabel(label,t)} />)}</Box>
+                                <Typography variant="body2">{t('clients.lastVisit')}: {row.last_visit_date || '—'}</Typography>
+                                <Typography variant="body2">{t('clients.visits')}: {formatNumber(row.attended_visits)} · {t('clients.attendanceRate')}: {formatPercent(row.attendance_rate)}</Typography>
+                                {access.capabilities?.can_view_money && <Typography variant="body2">{t('clients.totalSpending')}: {formatMoney(row.total_spending,t('common.restricted'))}</Typography>}
+                            </Stack></Paper>)}
+                        </Stack>:<>                        <TableContainer>
                             <Table size="small">
                                 <TableHead>
                                     <TableRow>
@@ -598,7 +614,7 @@ export default function ClientsDirectory() {
                                     ))}
                                 </TableBody>
                             </Table>
-                        </TableContainer>
+                        </TableContainer></>}
                         <TablePagination
                             component="div"
                             count={count}

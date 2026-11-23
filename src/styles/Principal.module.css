@@ -193,3 +193,30 @@
         padding: 1rem;
     }
 }
+
+/* Responsive shell: the content owns vertical scrolling; tables own only their
+   intentional horizontal overflow. Dynamic viewport units track browser chrome. */
+.searchToggle { display: none !important; }
+.container, .nav, .main { height: calc(100dvh - 60px); }
+.main { width: 100%; align-items: stretch; padding-bottom: max(20px, env(safe-area-inset-bottom)); }
+.main > * { min-width: 0; max-width: 100%; flex-shrink: 0; }
+@media (max-width:1199px) and (min-width:769px) {
+    .main { padding: 16px; }
+    .clientSearch { width: min(300px, 32vw); }
+}
+@media (max-width:768px) {
+    .header { grid-template-columns: minmax(88px,1fr) auto minmax(88px,1fr); padding: 0 8px; }
+    .headerLeft { gap: 0; }
+    .logo { width: 102px; height: auto; max-height: 36px; }
+    .userArea { gap: 0; }
+    .searchToggle { display: inline-flex !important; }
+    .clientSearch { display: none; }
+    .header.searchOpen { height: 116px; padding-bottom: 56px; position: relative; }
+    .searchOpen .clientSearch { display: block; position: absolute; left: 12px; right: 12px; bottom: 8px; width: auto; }
+    .withSearch, .withSearch .main, .withSearch .nav { height: calc(100dvh - 116px); }
+    .withSearch .nav { top: 116px; }
+    .main { padding: 12px; }
+    .header :global(.MuiIconButton-root) { width: 44px; height: 44px; }
+}
+.scopeNote { margin: 0 0 12px; font-size: 0.8rem; color: #585856; }
+.scopeNote > summary { cursor: pointer; padding: 8px 0; }

@@ -54,7 +54,7 @@ export default function UserInfoPage() {
             <Head>
                 <title>Beness App | Info Usuario</title>
             </Head>
-            <div className={styles.container}>
+            <div className={`${styles.container} responsive-operational`}>
                 <h1 className={styles.title}>Información del Usuario</h1>
 
                 {loading ? (

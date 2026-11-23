@@ -1,0 +1,7 @@
+.toolbar { position: sticky; top: 0; min-width: 0; }
+.filterDisclosure { min-width: 0; }
+.filterDisclosure summary { cursor: pointer; padding: 10px 4px; min-height: 44px; font: 600 0.875rem Arial, sans-serif; color: #245778; }
+.filterDisclosure summary:focus-visible { outline: 2px solid #245778; outline-offset: 2px; }
+@media (max-width:1199px) { .toolbar { position: static; } }
+
+.toolbar > :global(.MuiStack-root) { flex-wrap: nowrap !important; }

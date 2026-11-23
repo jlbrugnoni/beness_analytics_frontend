@@ -226,7 +226,7 @@ export default function ResourcePage() {
     if (!config || !canSeeResource(config, access)) {
         return (
             <MainPage>
-                <div className={styles.container}>{t("common.notAvailable")}</div>
+                <div className={`${styles.container} responsive-operational`}>{t("common.notAvailable")}</div>
             </MainPage>
         );
     }
@@ -358,7 +358,7 @@ export default function ResourcePage() {
             <Head>
                 <title>Beness Analytics | {t(`data.resources.${resource}`, config.label)}</title>
             </Head>
-            <div className={styles.container}>
+            <div className={`${styles.container} responsive-operational`}>
                 <div className={styles.titleContainer}>
                     <h1 className={styles.title}>{t(`data.resources.${resource}`, config.label)}</h1>
                     {canEditData && (

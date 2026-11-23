@@ -1,3 +1,4 @@
+import ResponsiveDisclosure from "@/components/ResponsiveDisclosure";
 import CompletedCases from '@/components/followups/CompletedCases';
 import SourceFreshness from '@/components/clients/SourceFreshness';
 import useSourceFreshness from '@/hooks/useSourceFreshness';
@@ -23,7 +24,7 @@ import {displayDate,fillText,locationOptions} from '@/constants/clientOverview.m
 
 export default function FollowupBoard() {
     const router=useRouter(),access=useAccess(),token=useFetchToken(),{t,language}=useI18n();
-    const base=process.env.NEXT_PUBLIC_BACKEND_URL,narrow=useMediaQuery('(max-width:1199px)');
+    const base=process.env.NEXT_PUBLIC_BACKEND_URL,narrow=useMediaQuery('(max-width:899px)');
     const canRead=Boolean(access.capabilities?.can_view_followup_cases),canAll=Boolean(access.capabilities?.can_view_other_cases);
     const query=router.asPath?.split('?')[1] || '';
     const view=useMemo(()=>parseBoardQuery(query,access),[query,access]);
@@ -88,7 +89,7 @@ export default function FollowupBoard() {
     const currentQueue=<BoardQueue {...columnProps(view.column)} state={main} />;
     return <MainPage>
         <Head><title>{t('board.title')} | Beness Analytics</title></Head>
-        <Box sx={{p:{xs:1.5,sm:3},minWidth:0,width:'100%',boxSizing:'border-box'}}><Stack spacing={2} sx={{minWidth:0}}>
+        <Box sx={{p:{xs:1.5,sm:3},minWidth:0,width:'100%',boxSizing:'border-box'}}><Stack spacing={{xs:1,sm:2}} sx={{minWidth:0}}>
             <Stack direction={{xs:'column',sm:'row'}} justifyContent="space-between" alignItems={{xs:'flex-start',sm:'center'}} gap={1}>
                 <Box><Typography component="h1" variant="h4">{t('board.title')}</Typography><Typography color="text.secondary">{t('board.subtitle')}</Typography></Box>
                 {access.capabilities?.can_view_client_dashboard && <Button component={Link} href="/clients" variant="outlined" size="small">{t('board.clients')}</Button>}
@@ -96,7 +97,7 @@ export default function FollowupBoard() {
             <Tabs value={view.mode} onChange={(_,mode)=>commit({mode})} aria-label={t('board.title')}><Tab value="active" label={t('done.active')} /><Tab value="completed" label={t('done.completed')} /></Tabs>
             <SourceFreshness state={freshness} onUpdate={refresh} {...{t,language}} />
             {!canRead?<Alert severity="warning">{t('board.noAccess')}</Alert>:!hasLocations && access.location_scope?<Alert severity="info">{t('board.noLocations')}</Alert>:<>
-                <Paper variant="outlined" sx={{overflow:'hidden'}}>
+                <ResponsiveDisclosure label={`${t("responsive.filters")} · ${(options.studios.find(studio=>String(studio.id)===String(view.studio))?.name || t("board.studio")).replace("Beness Pilates - ","")}`}><Paper variant="outlined" sx={{overflow:'hidden'}}>
                     <Tabs value={shared?'shared':view.ownership==='shared'?'mine':view.ownership} onChange={(_,ownership)=>commit({ownership})} variant="scrollable" scrollButtons="auto" allowScrollButtonsMobile aria-label={t('board.ownership')}>
                         {(shared?['shared']:['mine','unassigned',...(canAll?['all']:[])]).map(ownership=><Tab key={ownership} value={ownership} label={t(ownership==='shared'?'shared.queue':ownership==='mine' && hasShared?'shared.mixed':`board.${ownership}`)} />)}
                     </Tabs>
@@ -128,8 +129,8 @@ export default function FollowupBoard() {
                             </Stack>
                         </Box>
                     </Box>
-                </Paper>
-                <Stack direction="row" gap={1} flexWrap="wrap" role="group" aria-label={t('board.reasons')}>
+                </Paper></ResponsiveDisclosure>
+                <ResponsiveDisclosure label={`${t("board.reasons")} · ${view.reason?t(`crm.reason.${view.reason}`):t("board.allReasons")}`}><Stack direction="row" gap={1} flexWrap="wrap" role="group" aria-label={t('board.reasons')}>
                     <Button size="small" variant={!view.reason?'contained':'outlined'} aria-pressed={!view.reason} onClick={()=>commit({reason:''})}>
                         {t('board.allReasons')} · {reasons?.total ?? '—'}
                     </Button>
@@ -138,13 +139,13 @@ export default function FollowupBoard() {
                         onClick={()=>commit({reason:view.reason===item.key?'':item.key})}>
                         {t(item.key==='unavailable'?'board.hiddenReason':`crm.reason.${item.key}`)} · {item.count}
                     </Button>)}
-                </Stack>
+                </Stack></ResponsiveDisclosure>
                 {view.mode==='completed'?<CompletedCases outcome={view.outcome} onOutcome={outcome=>commit({outcome})} state={main} onOpen={onOpen} onPage={page=>commit({completed_page:page})} onRetry={refresh} {...{t,language}} />:<>
-                <Box><Typography variant="caption" color="text.secondary">{t('ops.currentFilters')}</Typography>
+                <ResponsiveDisclosure label={t("ops.currentFilters")}><Box><Typography variant="caption" color="text.secondary">{t('ops.currentFilters')}</Typography>
                     <Box sx={{display:'grid',gridTemplateColumns:{xs:'repeat(2,minmax(0,1fr))',sm:`repeat(${shared?3:4},minmax(0,1fr))`},gap:1}}>
                         {['overdue','today','needs_review',...(!shared?['unassigned']:[])].map(key=><Paper key={key} variant="outlined" sx={{p:1.5}}><Typography variant="body2" color="text.secondary">{t(`ops.${key}`)}</Typography><Typography variant="h5">{data?.summary?.[key] ?? '—'}</Typography></Paper>)}
                     </Box>
-                </Box>
+                <Typography variant="caption" color="text.secondary">{t('board.scope')}</Typography></Box></ResponsiveDisclosure>
                 <Stack direction={{xs:'column',sm:'row'}} justifyContent="space-between" alignItems={{xs:'flex-start',sm:'center'}} gap={1}>
                     <Typography variant="body2" color="text.secondary" role="status">{data?fillText(t(data.active_total===1?'board.totalOne':'board.total'),{count:data.active_total}):t(main.error?'board.countUnavailable':'board.loading')}</Typography>
                     <Stack direction="row" gap={1} flexWrap="wrap">
@@ -156,13 +157,12 @@ export default function FollowupBoard() {
                     </Button>
                     </Stack>
                 </Stack>
-                <Typography variant="caption" color="text.secondary">{t('board.scope')}</Typography>
                 {data?.active_total===0 && view.ownership==='mine' && <Alert severity="info">{t(canAll?'ops.emptyMineAll':'board.emptyMine')}</Alert>}
                 {review?<><Alert severity="info">{t('board.reviewHelp')}</Alert>{currentQueue}</>:<>
-                    {narrow && <Tabs value={view.column} onChange={(_,column)=>commit({column})} variant="scrollable" scrollButtons="auto" allowScrollButtonsMobile aria-label={t('board.columns')}>
+                    {narrow && <Tabs value={view.column} onChange={(_,column)=>commit({column})} variant="scrollable" scrollButtons="auto" allowScrollButtonsMobile aria-label={t('board.columns')} sx={{position:{xs:'sticky',md:'static'},top:0,zIndex:3,bgcolor:'background.paper',borderBottom:'1px solid',borderColor:'divider'}}>
                         {BOARD_COLUMNS.map(column=><Tab key={column} value={column} label={`${t(`board.${column}`)} · ${counts[column] ?? '—'}`} />)}
                     </Tabs>}
-                    {narrow?currentQueue:<Box sx={{display:'grid',gridTemplateColumns:'repeat(4,minmax(0,1fr))',gap:1.5,alignItems:'start'}}>
+                    {narrow?currentQueue:<Box sx={{display:'grid',gridTemplateColumns:{md:'repeat(2,minmax(0,1fr))',lg:'repeat(4,minmax(0,1fr))'},gap:1.5,alignItems:'start'}}>
                         {BOARD_COLUMNS.map(column=>column===view.column?<BoardQueue key={column} {...columnProps(column)} state={main} />:
                             <LoadedBoardQueue key={column} {...columnProps(column)} request={{enabled:ready && hasLocations,base,token,identity,epoch,params:boardParams(view,column)}} />)}
                     </Box>}

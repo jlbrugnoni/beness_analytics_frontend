@@ -12,7 +12,7 @@ export default function ImportedIndex() {
             <Head>
                 <title>Beness Analytics | Imported Data</title>
             </Head>
-            <div className={styles.container}>
+            <div className={`${styles.container} responsive-operational`}>
                 <div className={styles.titleContainer}>
                     <h1 className={styles.title}>Imported Data</h1>
                 </div>
