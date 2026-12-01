@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Studio Performance — layout review</title>
+<style>
+  :root{--ink:#223a3d;--muted:#607174;--line:#dce5e4;--bg:#f5f8f7;--panel:#fff;--brand:#286e70;--soft:#eaf3f1;--s1:#387d80;--s2:#77a7a0;--s3:#b9d1bd;--s4:#b57954;--s5:#9b92b4;--warn:#80551f}
+  *{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;font-size:14px;color:var(--ink);background:var(--bg)}button,input,select{font:inherit}button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.55}button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid #d6a96c;outline-offset:3px}a{color:var(--brand)}
+  .review{padding:10px 24px;text-align:center;background:#e7eeef;color:#355557;font-size:13px;border-bottom:1px solid var(--line)}
+  .shell{display:grid;grid-template-columns:190px minmax(0,1fr);min-height:100vh}.sidebar{background:var(--panel);border-right:1px solid var(--line);padding:26px 16px}.logo{font-size:23px;letter-spacing:3px;font-weight:bold;margin:0 10px 38px}.logo small{display:block;font-size:11px;letter-spacing:2px;color:var(--muted);margin-top:5px}.nav-title{font-size:11px;letter-spacing:1.5px;color:var(--muted);margin:24px 12px 10px}.nav-item{display:block;padding:11px 12px;border-radius:7px;margin:3px 0;color:var(--muted)}.nav-item.current{background:var(--soft);font-weight:bold;color:var(--brand)}
+  main{min-width:0;max-width:1560px;padding:28px 32px 48px;width:100%;margin:auto}.crumb{font-size:12px;color:var(--muted);margin-bottom:11px}.title-row{display:flex;justify-content:space-between;align-items:center;gap:16px}h1{font-size:28px;font-weight:600;letter-spacing:-.6px;margin:0 0 7px}h2{font-size:17px;font-weight:600;margin:0}h3{font-size:14px;margin:0}.sub{color:var(--muted);margin:0;line-height:1.5}.btn{border:1px solid var(--line);border-radius:7px;padding:9px 12px;background:var(--panel);color:var(--ink);white-space:nowrap}.filterbar{margin-top:24px;display:flex;flex-wrap:wrap;gap:14px;align-items:end;padding:18px;background:var(--panel);border:1px solid var(--line);border-radius:10px}.field{display:grid;gap:7px;flex:1;min-width:150px}.field label,.label{font-size:12px;color:var(--muted);font-weight:600}.field select,.field input,.table-tools select,.demo select,.rate-control select{width:100%;border:1px solid #cbd8d6;border-radius:6px;background:var(--panel);padding:9px;color:var(--ink);min-height:37px}.month-control{display:flex;gap:5px}.month-control input{min-width:0}.arrow{padding:5px 11px;font-size:21px;line-height:1}.periods{display:flex;gap:0;border:1px solid #cbd8d6;border-radius:6px;overflow:hidden}.periods button{padding:10px 14px;border:0;background:white;color:var(--muted);min-height:37px}.periods button[aria-pressed=true]{background:var(--brand);color:white}.coverage{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin:13px 0 24px;font-size:12px;color:var(--muted)}.pill{padding:5px 8px;border-radius:5px;background:var(--soft);color:var(--brand)}.pill.warning{background:#faf0dc;color:var(--warn)}.coverage details{margin-left:auto}.coverage summary{cursor:pointer;color:var(--brand)}.coverage details p{max-width:600px;line-height:1.6}
+  .month-heading{display:flex;gap:8px;align-items:baseline;margin:0 0 12px}.month-heading span{color:var(--muted);font-size:12px}.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:28px}.kpi{padding:17px 18px;border:1px solid var(--line);border-radius:9px;background:var(--panel)}.kpi .name{font-size:12px;color:var(--muted)}.kpi .value{font-size:30px;letter-spacing:-.8px;font-weight:600;margin:9px 0}.kpi .hint{font-size:11px;line-height:1.5;color:var(--muted)}
+  .tabs{display:flex;gap:5px;border-bottom:1px solid var(--line);margin-bottom:20px;overflow-x:auto}.tabs button{background:none;border:0;border-bottom:3px solid transparent;white-space:nowrap;color:var(--muted);padding:12px 14px}.tabs button[aria-selected=true]{color:var(--brand);border-color:var(--brand);font-weight:600}.section-intro{display:flex;justify-content:space-between;gap:16px;margin:0 0 16px}.range-label{font-size:12px;color:var(--muted);white-space:nowrap}.charts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.chart-panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px 18px 14px;min-width:0}.chart-heading{min-height:48px;display:flex;justify-content:space-between;gap:10px}.chart-note{font-size:12px;color:var(--muted);line-height:1.5;margin:6px 0}.chart-host{width:100%;height:265px;margin-top:10px}.chart-host svg{display:block;width:100%;height:265px}.chart-host g[role=button]{cursor:pointer}.legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:11px;font-size:11px;color:var(--muted);min-height:18px}.legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}.rate-control{min-width:155px;max-width:190px}.rate-control select{font-size:12px;padding:5px;min-height:29px}.no-access{display:grid;place-content:center;text-align:center;background:var(--soft);border-radius:6px;height:100%;color:var(--muted);line-height:1.7;padding:25px}
+  .table-panel{margin-top:22px;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}.table-tools{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:18px}.table-tools select{width:180px;font-size:12px;min-height:33px;padding:6px}.table-scroll{overflow:auto;max-height:430px;overscroll-behavior-x:contain}table{width:100%;border-collapse:separate;border-spacing:0;font-size:12px}th,td{text-align:right;padding:12px 13px;border-bottom:1px solid #e9eeed;white-space:nowrap;font-variant-numeric:tabular-nums}th{font-weight:600;color:#4b6265;background:#f1f5f4;position:sticky;top:0;z-index:2;line-height:1.45}th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--panel);z-index:1;min-width:92px}th:first-child{background:#f1f5f4;z-index:3}tr.selected td{background:#edf5f3}tr.selected td:first-child{background:#edf5f3}td.missing{color:#8c9998}.table-foot{padding:12px 18px;font-size:11px;color:var(--muted);line-height:1.6}.demo{margin-top:24px;display:flex;justify-content:space-between;gap:12px;align-items:center;color:var(--muted);font-size:12px}.demo label{display:flex;gap:10px;align-items:center}.demo select{width:160px;font-size:12px;min-height:31px;padding:5px}.mini-note{font-size:12px;line-height:1.6;color:var(--muted);margin:0}.footer{margin-top:22px;color:var(--muted);font-size:11px;line-height:1.6}
+  dialog{border:1px solid var(--line);border-radius:12px;max-width:580px;width:calc(100% - 32px);padding:24px;color:var(--ink);box-shadow:0 12px 60px #183b3b24}dialog::backdrop{background:#17333655}.dialog-top{display:flex;align-items:center;justify-content:space-between;gap:12px}.breakdown{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0;margin:20px 0}.breakdown dt,.breakdown dd{margin:0;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px}.breakdown dd{text-align:right;font-variant-numeric:tabular-nums}
+  .field.month-field{min-width:225px}.field.period-field{min-width:245px;flex:0 0 245px}.periods button{white-space:nowrap;flex:1;min-width:0;padding:10px 8px}.kpi .value.money{font-size:clamp(17px,2vw,25px);letter-spacing:-.4px;padding-top:5px;padding-bottom:4px;overflow-wrap:anywhere}dialog{max-height:90dvh;overflow:auto}
+  .legend label{display:inline-flex;align-items:center;gap:5px;cursor:pointer;min-height:30px;padding:3px 6px 3px 0;color:var(--ink)}.legend input{margin:0;width:14px;height:14px;accent-color:var(--brand)}.legend label.off{color:var(--muted)}.legend label.off i{opacity:.3}.legend label i{margin-right:0}.series-hint{display:block;font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5}
+  @media(max-width:1100px){.sidebar{display:none}.shell{display:block}main{padding:24px}.filterbar{gap:12px}.kpi .value{font-size:27px}.charts{gap:13px}.chart-panel{padding:17px 12px}.chart-heading h3{font-size:13px}}
+  @media(max-width:700px){.review{padding:9px 15px;text-align:left;font-size:12px}main{padding:22px 14px}.title-row{align-items:start}h1{font-size:24px}.title-row>.btn{font-size:12px}.filterbar{padding:13px;display:grid;grid-template-columns:1fr 1fr}.field{min-width:0}.field.period-field,.field.month-field{grid-column:1/-1;min-width:0}.periods button{flex:1}.field label{font-size:11px}.field select{font-size:12px}.coverage{margin-bottom:20px}.coverage details{margin-left:0;width:100%}.kpis{grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px}.kpi{padding:13px}.kpi .value{font-size:25px}.kpi .hint{min-height:28px}.tabs button{font-size:12px;padding:11px 10px}.section-intro{display:block}.range-label{display:block;margin-top:6px}.charts{grid-template-columns:1fr}.chart-panel{padding:17px 12px}.chart-heading{min-height:45px}.chart-heading h3{font-size:14px}.table-tools{padding:14px;align-items:start}.table-tools h2{font-size:15px}.table-tools select{width:150px}.demo{align-items:start;flex-direction:column}.demo label{width:100%;justify-content:space-between}.demo select{width:175px}.table-foot{padding:11px 14px}.footer{font-size:11px}}
+</style>
+</head>
+<body>
+<div class="review"><strong>Layout review</strong> · Illustrative figures only · No connection to application data</div>
+<div class="shell">
+ <aside class="sidebar" aria-label="Proposed application navigation">
+  <div class="logo">BENESS<small>ANALYTICS</small></div>
+  <div class="nav-title">WORKSPACE</div><span class="nav-item">Home</span><span class="nav-item">Clients</span><span class="nav-item">Follow-ups</span>
+  <div class="nav-title">ANALYTICS</div><span class="nav-item">Monthly overview</span><span class="nav-item current">Studio performance</span><span class="nav-item">Attendance</span><span class="nav-item">Occupancy</span><span class="nav-item">Revenue</span>
+  <div class="nav-title">FINANCE</div><span class="nav-item">Records & closures</span>
+ </aside>
+ <main>
+  <div class="crumb">Analytics / Monthly reports</div>
+  <div class="title-row"><div><h1>Studio performance</h1><p class="sub">Members, attendance and service sales in one monthly view.</p></div><button class="btn" disabled aria-label="CSV export will be available after implementation">Export CSV</button></div>
+  <div class="filterbar" aria-label="Report filters">
+   <div class="field"><label for="country">Country</label><select id="country"><option value="DO">Dominican Republic</option><option value="ES">Spain</option></select></div>
+   <div class="field"><label for="studio">Studio</label><select id="studio"><option value="piantini">Piantini</option><option value="bella-vista">Bella Vista</option><option value="arroyo-hondo">Arroyo Hondo</option><option value="all">All studios</option></select></div>
+   <div class="field month-field"><label for="ending">Ending month</label><div class="month-control"><button class="btn arrow" id="prev" aria-label="Previous ending month">‹</button><input type="month" id="ending" value="2026-10" min="2025-01" max="2026-11"><button class="btn arrow" id="next" aria-label="Next ending month">›</button></div></div>
+   <div class="field period-field"><span class="label">Months displayed</span><div class="periods" role="group" aria-label="History length"><button type="button" data-months="3" aria-pressed="false">3 months</button><button type="button" data-months="6" aria-pressed="true">6 months</button><button type="button" data-months="12" aria-pressed="false">12 months</button></div></div>
+  </div>
+  <div class="coverage"><span class="pill" id="window-count">6 monthly bars</span><span class="pill warning" id="partial" hidden>Partial month</span><span id="scope-label">Piantini · DOP</span><details><summary>Source coverage</summary><p>Illustrative attendance and sales data through 21 Nov 2026. Membership snapshots use the existing monthly rule. Missing months are gaps, not zero. Recent trial conversion windows remain provisional.</p></details></div>
+  <div class="month-heading"><h2 id="selected-title">October 2026</h2><span>Selected month</span></div>
+  <div class="kpis" aria-label="Selected month summary">
+   <div class="kpi"><div class="name">Total members</div><div class="value" id="k-members">—</div><div class="hint">Retained + new + reactivated</div></div>
+   <div class="kpi"><div class="name">Trial classes attended</div><div class="value" id="k-trials">—</div><div class="hint">Attended visits, not unique clients</div></div>
+   <div class="kpi"><div class="name">Retention rate</div><div class="value" id="k-retention">—</div><div class="hint">Retained / previous-month members</div></div>
+   <div class="kpi"><div class="name">Service sales</div><div class="value money" id="k-sales">—</div><div class="hint" id="sales-hint">Membership activation + other sales</div></div>
+  </div>
+  <div class="tabs" role="tablist" aria-label="Performance sections">
+   <button id="tab-members" role="tab" aria-selected="true" aria-controls="section" data-section="members">Members & trials</button>
+   <button id="tab-retention" role="tab" aria-selected="false" aria-controls="section" data-section="retention">Retention & conversion</button>
+   <button id="tab-attendance" role="tab" aria-selected="false" aria-controls="section" data-section="attendance">Attendance</button>
+   <button id="tab-sales" role="tab" aria-selected="false" aria-controls="section" data-section="sales">Purchases & sales</button>
+  </div>
+  <section id="section" role="tabpanel" aria-labelledby="tab-members">
+   <div class="section-intro"><p class="mini-note" id="section-note">Members are the people who qualify in each month, regardless of purchase month.</p><span class="range-label" id="range-label"></span></div>
+   <div class="charts">
+    <article class="chart-panel"><div class="chart-heading"><div><h3 id="chart-title-a"></h3><p class="chart-note" id="chart-note-a"></p></div></div><div id="chart-a" class="chart-host"></div><div id="legend-a" class="legend"></div></article>
+    <article class="chart-panel"><div class="chart-heading"><div><h3 id="chart-title-b"></h3><p class="chart-note" id="chart-note-b"></p></div><div class="rate-control" id="rate-wrap" hidden><label for="rate" class="label">Rate shown</label><select id="rate"><option value="retentionRate">Retention</option><option value="conversionRate">Overall conversion</option><option value="memberConversion">Membership conversion</option><option value="nonMemberConversion">Non-membership conversion</option></select></div></div><div id="chart-b" class="chart-host"></div><div id="legend-b" class="legend"></div></article>
+   </div>
+  </section>
+  <section class="table-panel" aria-label="Monthly metric table">
+   <div class="table-tools"><div><h2>Monthly detail</h2><p class="chart-note">The same months and filters as the charts</p></div><div><label for="table-view" class="label">Columns</label><select id="table-view"><option value="section">Current section</option><option value="all">All metrics</option></select></div></div>
+   <div class="table-scroll" tabindex="0" aria-label="Monthly table; scroll for additional metrics"><table id="monthly-table"><thead></thead><tbody></tbody></table></div>
+   <div class="table-foot">N/A = no denominator or no source coverage. Chart switches change the visible series and their top total; the cards, table and monthly breakdown keep the complete figures. Memberships are not counted from purchases made that month.</div>
+  </section>
+  <div class="demo"><span>Review proposal · Filters and navigation work with sample figures.</span><label for="access">Demo access<select id="access"><option value="full">Full dashboard</option><option value="no-money">Without money access</option></select></label></div>
+  <div class="footer">Sales value: memberships in activation month; other services in sale month. Trial sales are shown separately in this proposal. Production figures, permissions, source dialogs and exports will be implemented only after review.</div>
+ </main>
+</div>
+<dialog id="detail" aria-labelledby="detail-title"><div class="dialog-top"><h2 id="detail-title">Monthly breakdown</h2><button class="btn" id="close-detail">Close</button></div><p class="sub" id="detail-scope"></p><dl class="breakdown" id="detail-values"></dl><p class="mini-note">Illustrative monthly values only. In the final report, source records will require the appropriate profile and location permissions.</p></dialog>
+<script>
+(() => {
+  'use strict';
+  const $=id=>document.getElementById(id);
+  const colors=['#387d80','#77a7a0','#b9d1bd','#b57954','#9b92b4'];
+  const names={piantini:'Piantini','bella-vista':'Bella Vista','arroyo-hondo':'Arroyo Hondo',estepona:'Estepona',all:'All studios'};
+  const state={country:'DO',studio:'piantini',end:'2026-10',months:6,section:'members',rate:'retentionRate',all:false,money:true};
+  const hiddenSeries=new Map();
+  const min='2025-01',max='2026-11';
+  const fmt=(n,d=0)=>n==null?'N/A':new Intl.NumberFormat('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}).format(n);
+  const currency=()=>state.country==='DO'?'DOP':'EUR';
+  const parse=m=>new Date(Number(m.slice(0,4)),Number(m.slice(5,7))-1,1);
+  const value=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+  const add=(m,n)=>{const d=parse(m);d.setMonth(d.getMonth()+n);return value(d);};
+  const monthLabel=m=>parse(m).toLocaleDateString('en-US',{month:'short',year:'numeric'});
+  const fullMonth=m=>parse(m).toLocaleDateString('en-US',{month:'long',year:'numeric'});
+  const percent=(n,d)=>d?n/d*100:null;
+  const count=Math.round;
+  function studioRow(m,studio){
+    const i=(parse(m).getFullYear()-2026)*12+parse(m).getMonth();
+    if(i<0||i>10||(studio==='arroyo-hondo'&&i<3))return {month:m,available:false};
+    const factor={piantini:1,'bella-vista':.55,'arroyo-hondo':.44,estepona:.39}[studio];
+    const waves=[.92,.99,1.04,1.01,1.08,1.07,.96,1.00,1.12,1.15,1.08];
+    const retained=count((173+i*2)*factor*waves[i]);
+    const fresh=count((29+i%4*3)*factor),reactivated=count((13+i%3*4)*factor);
+    const previous=count((240+i)*factor),members=retained+fresh+reactivated;
+    const inactive=count((43+i%4*3)*factor),unpaid=count((3+i%3)*factor),paid=count((10+i%4)*factor);
+    const trials=count((72+i%5*7)*factor),clients=Math.max(0,trials-(i%3));
+    const converted=Math.min(clients,count(clients*(.48+i%4*.025)));
+    const toMember=Math.min(converted,count(converted*.84)),toNonMember=converted-toMember;
+    const groupPacks=count((31+i%4*3)*factor),single=count((45+i%5*4)*factor);
+    const privatePurchases=studio==='piantini'?34+i%5*3:studio==='estepona'&&i%4===0?1:0;
+    const membershipSales=studio==='estepona'?members*93:members*5370;
+    const packageSales=groupPacks*(studio==='estepona'?114:4550),singleSales=single*(studio==='estepona'?24:990);
+    const privateSales=privatePurchases*(studio==='estepona'?81:7650),trialSales=studio==='estepona'?trials*12:0;
+    return {month:m,available:true,members,retained,newMembers:fresh,reactivated,previous,inactive,unpaid,paid,
+      notRenewed:inactive+unpaid+paid,trials,clients,converted,toMember,toNonMember,
+      noShows:count((9+i%3*3)*factor),lateCancels:count((158+i%5*13)*factor),
+      privateVisits:studio==='piantini'?117+i%5*9:studio==='estepona'&&i%4===0?2:0,
+      massages:studio==='piantini'?24+i%4*5:0,groupPacks,single,privatePurchases,
+      purchases:groupPacks+single+privatePurchases,membershipSales,packageSales,singleSales,privateSales,trialSales,
+      nonMembershipSales:packageSales+singleSales+privateSales+trialSales,
+      sales:membershipSales+packageSales+singleSales+privateSales+trialSales,
+      provisional:m>='2026-10',partial:m==='2026-11'};
+  }
+  function row(m){
+    const list=state.studio==='all'?['piantini','bella-vista','arroyo-hondo']:[state.studio];
+    const data=list.map(s=>studioRow(m,s)).filter(r=>r.available);
+    if(!data.length)return {month:m,available:false};
+    const r={...data[0]};
+    for(const x of data.slice(1))for(const k of Object.keys(x))if(typeof x[k]==='number')r[k]+=x[k];
+    r.retentionRate=percent(r.retained,r.previous);r.conversionRate=percent(r.converted,r.clients);
+    r.memberConversion=percent(r.toMember,r.clients);r.nonMemberConversion=percent(r.toNonMember,r.clients);
+    r.country=state.country==='DO'?'Dominican Republic':'Spain';r.studio=names[state.studio];r.currency=currency();
+    r.groupPurchases=r.groupPacks+r.single;r.groupSales=r.packageSales+r.singleSales+r.trialSales;
+    r.attendanceThrough='21 Nov 2026';r.salesThrough='21 Nov 2026';r.periodStatus=r.partial?'Partial month':'Past month';
+    r.attendanceCoverage='Available';r.snapshotCoverage='Available';r.salesCoverage='Available';
+    return r;
+  }
+  let rows=[];
+  const columns={
+    members:['Total members','members'],retained:['Retained','retained'],newMembers:['New','newMembers'],reactivated:['Reactivated','reactivated'],
+    previous:['Previous members','previous'],trials:['Trials attended','trials'],clients:['Unique trial clients','clients'],converted:['Converted clients','converted'],toMember:['Converted to membership','toMember'],toNonMember:['Converted to non-membership','toNonMember'],
+    notRenewed:['Not renewed — total','notRenewed'],inactive:['Inactive','inactive'],unpaid:['Attending unpaid','unpaid'],paid:['Attending paid','paid'],
+    retentionRate:['Retention %','retentionRate','rate'],conversionRate:['Conversion %','conversionRate','rate'],memberConversion:['Membership conversion %','memberConversion','rate'],nonMemberConversion:['Non-membership conversion %','nonMemberConversion','rate'],
+    noShows:['No-shows','noShows'],lateCancels:['Late cancels','lateCancels'],privateVisits:['Private sessions attended','privateVisits'],massages:['Massages attended','massages'],
+    groupPacks:['Group package purchases','groupPacks'],single:['Single group purchases','single'],privatePurchases:['Private / massage purchases','privatePurchases'],purchases:['Non-membership non-trial purchases','purchases'],
+    membershipSales:['Membership sales','membershipSales','money'],packageSales:['Group package sales','packageSales','money'],singleSales:['Single group sales','singleSales','money'],privateSales:['Private / massage sales','privateSales','money'],trialSales:['Trial sales','trialSales','money'],nonMembershipSales:['Non-membership sales — total','nonMembershipSales','money'],sales:['Total service sales','sales','money'],
+    groupPurchases:['Group non-trial purchases — total','groupPurchases'],groupSales:['Non-membership group sales — total','groupSales','money'],
+    country:['Country','country','text'],studio:['Studio','studio','text'],currency:['Currency','currency','text'],
+    attendanceThrough:['Attendance data through','attendanceThrough','text'],salesThrough:['Sales data through','salesThrough','text'],periodStatus:['Period status','periodStatus','text'],
+    attendanceCoverage:['Attendance coverage','attendanceCoverage','text'],snapshotCoverage:['Membership snapshot coverage','snapshotCoverage','text'],salesCoverage:['Sales coverage','salesCoverage','text'],
+    provisional:['Conversion follow-up','provisional','status']
+  };
+  const sectionColumns={members:['members','retained','newMembers','reactivated','trials','clients'],retention:['previous','retained','retentionRate','notRenewed','inactive','unpaid','paid','clients','converted','conversionRate','memberConversion','nonMemberConversion','provisional'],attendance:['noShows','lateCancels','privateVisits','massages'],sales:['groupPacks','single','privatePurchases','purchases','membershipSales','packageSales','singleSales','privateSales','trialSales','nonMembershipSales','sales']};
+  const notes={members:'Members qualify in each month, regardless of purchase month.',retention:'Not-renewed groups are mutually exclusive. Recent conversion cohorts are provisional.',attendance:'Attended sessions exclude no-shows and late cancellations.',sales:'Purchase counts use sale month. Membership value uses activation month; all other value uses sale month.'};
+  const views={
+    members:[{title:'Monthly members',note:'People · retained + new + reactivated',keys:['retained','newMembers','reactivated'],labels:['Retained','New','Reactivated']},{title:'Trial classes attended',note:'Attended trial visits',keys:['trials'],labels:['Trials attended']}],
+    retention:[{title:'Not-renewed members',note:'People · one activity group per person',keys:['inactive','unpaid','paid'],labels:['Inactive','Attending unpaid','Attending paid']},{title:'Monthly rates',note:'Percent · N/A when there is no denominator',keys:[state.rate],labels:['Rate'],rate:true}],
+    attendance:[{title:'Missed bookings',note:'Booking outcomes · separate counts',keys:['noShows','lateCancels'],labels:['No-shows','Late cancellations'],grouped:true},{title:'Private sessions & massages',note:'Attended visits · not purchases',keys:['privateVisits','massages'],labels:['Private sessions','Massages']}],
+    sales:[{title:'Non-membership purchases',note:'Purchase records · excludes trials and reversals',keys:['groupPacks','single','privatePurchases'],labels:['Group packages','Single group','Private / massage']},{title:'Service sales',note:'Value · one currency · trial sales included',keys:['membershipSales','packageSales','singleSales','privateSales','trialSales'],labels:['Memberships','Group packages','Single group','Private / massage','Trials'],money:true}]
+  };
+  function display(r,k,type){if(!r.available)return 'N/A';if(type==='text')return r[k];if(type==='status')return r[k]?'Provisional':'Window covered';if(type==='rate')return r[k]==null?'N/A':fmt(r[k],1)+'%';return fmt(r[k],type==='money'?2:0);}
+  function tableColumns(){return (state.all?Object.keys(columns):sectionColumns[state.section]).map(k=>columns[k]).filter(c=>state.money||c[2]!=='money');}
+  function renderTable(){
+    const cols=tableColumns();
+    $('monthly-table').querySelector('thead').innerHTML='<tr><th scope="col">Month</th>'+cols.map(c=>`<th scope="col">${c[0]}${c[2]==='money'?` (${currency()})`:''}</th>`).join('')+'</tr>';
+    $('monthly-table').querySelector('tbody').innerHTML=rows.map(r=>`<tr class="${r.month===state.end?'selected':''}"><td>${monthLabel(r.month)}${r.partial?' *':''}</td>${cols.map(c=>`<td class="${r.available?'':'missing'}">${display(r,c[1],c[2])}</td>`).join('')}</tr>`).join('');
+  }
+  function small(n,money){if(money&&n>=1000000)return fmt(n/1000000,1)+'m';if(n>=1000)return fmt(n/1000,n>=10000?0:1)+'k';return fmt(n);}
+  function svgNode(tag,attrs,text){const el=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v]of Object.entries(attrs||{}))el.setAttribute(k,String(v));if(text!=null)el.textContent=text;return el;}
+  function chart(hostId,legendId,config){
+    const host=$(hostId);host.replaceChildren();$(legendId).replaceChildren();
+    if(config.money&&!state.money){const e=document.createElement('div');e.className='no-access';e.textContent='Sales values hidden. This view requires money and revenue permissions.';host.append(e);return;}
+    const W=Math.max(host.clientWidth,260),H=265,L=43,R=10,T=20,B=38,PW=W-L-R,PH=H-T-B;
+    const svg=svgNode('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':`${config.title}, ${state.months} monthly slots from ${monthLabel(rows[0].month)} through ${monthLabel(state.end)}`});
+    svg.append(svgNode('title',{},config.title+' — illustrative figures'));
+    const allKeys=config.rate?[state.rate]:config.keys;
+    const hidden=hiddenSeries.get(config.title)||new Set();
+    const keys=allKeys.filter(k=>!hidden.has(k));
+    const maxima=rows.filter(r=>r.available).map(r=>config.grouped?Math.max(...keys.map(k=>r[k]||0)):keys.reduce((n,k)=>n+(r[k]||0),0));
+    const rawMax=Math.max(...maxima,1),Y=config.rate?100:Math.ceil(rawMax*1.16/4)*4;
+    for(let i=0;i<=4;i++){
+      const n=Y*i/4,y=T+PH-(PH*i/4);
+      svg.append(svgNode('line',{x1:L,y1:y,x2:W-R,y2:y,stroke:'#e4eae8','stroke-width':1}));
+      svg.append(svgNode('text',{x:L-7,y:y+4,'text-anchor':'end',fill:'#607174','font-size':11},config.rate?fmt(n)+'%':small(n,config.money)));
+    }
+    const slot=PW/rows.length,bw=Math.min(slot*.58,45);
+    rows.forEach((r,index)=>{
+      const x=L+slot*(index+.5),tick=parse(r.month).toLocaleDateString('en-US',{month:'short'});
+      const showTick=rows.length<=6||slot>=31||index%2===(rows.length-1)%2;
+      if(showTick)svg.append(svgNode('text',{x,y:H-16,'text-anchor':'middle',fill:'#607174','font-size':11},tick));
+      const group=svgNode('g',{role:'button',tabindex:0,'aria-label':`${fullMonth(r.month)}: ${r.available?'open illustrative monthly breakdown':'source data unavailable'}`,'data-month':r.month});
+      group.append(svgNode('rect',{x:L+slot*index,y:T,width:slot,height:PH,fill:'transparent'}));
+      if(!r.available){group.append(svgNode('text',{x,y:T+PH-10,'text-anchor':'middle',fill:'#8c9998','font-size':11},'N/A'));}
+      else{
+        let bottom=T+PH,total=0;
+        keys.forEach((k,j)=>{
+          const amount=r[k]||0,height=amount/Y*PH;
+          const width=config.grouped?bw/keys.length:bw;
+          const left=config.grouped?x-bw/2+j*width:x-bw/2;
+          const y=config.grouped?T+PH-height:bottom-height;
+          const originalIndex=allKeys.indexOf(k);
+          const rect=svgNode('rect',{x:left,y,width:Math.max(width-(config.grouped?2:0),1),height:Math.max(height,0),fill:colors[originalIndex],rx:1,'data-series':k});
+          rect.append(svgNode('title',{},`${fullMonth(r.month)} · ${config.rate?columns[state.rate][0]:config.labels[originalIndex]}: ${fmt(amount,config.money?2:config.rate?1:0)}${config.money?' '+currency():config.rate?'%':''}`));
+          group.append(rect);if(!config.grouped)bottom-=height;total+=amount;
+          if(config.grouped){const tx=left+width/2,ty=Math.max(T-4,y-6);group.append(svgNode('text',{x:tx,y:ty,'text-anchor':'middle',fill:'#223a3d','font-size':11,transform:slot<40?`rotate(-40 ${tx} ${ty})`:'','data-series-value':k},fmt(amount)));}
+        });
+        if(!config.grouped){
+          const ty=Math.max(T-4,bottom-7),label=svgNode('text',{x,y:ty,'text-anchor':'middle',fill:'#223a3d','font-size':11,transform:slot<40?`rotate(-40 ${x} ${ty})`:'','data-visible-total':total},config.rate?fmt(total,1)+'%':small(total,config.money));
+          label.append(svgNode('title',{},`Visible total: ${fmt(total,config.money?2:config.rate?1:0)}${config.money?' '+currency():config.rate?'%':''}`));group.append(label);
+        }
+        if(r.partial){group.append(svgNode('text',{x,y:H-3,'text-anchor':'middle',fill:'#80551f','font-size':10},'*'));}
+      }
+      group.addEventListener('click',()=>openDetails(r));group.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openDetails(r);}});svg.append(group);
+    });
+    host.append(svg);
+    const labels=config.rate?[columns[state.rate][0]]:config.labels;
+    if(labels.length>1){
+      $(legendId).setAttribute('role','group');$(legendId).setAttribute('aria-label',config.title+' visible series');
+      labels.forEach((text,j)=>{
+        const k=allKeys[j],label=document.createElement('label'),input=document.createElement('input'),swatch=document.createElement('i');
+        input.type='checkbox';input.value=k;input.checked=!hidden.has(k);input.disabled=input.checked&&keys.length===1;
+        input.setAttribute('aria-label',text);if(input.disabled)label.title='Keep at least one series visible';
+        label.className=input.checked?'':'off';swatch.style.background=colors[j];swatch.setAttribute('aria-hidden','true');
+        input.addEventListener('change',()=>{const next=new Set(hiddenSeries.get(config.title)||[]);if(input.checked)next.delete(k);else next.add(k);hiddenSeries.set(config.title,next);drawCharts();$(legendId).querySelector(`input[value="${k}"]`)?.focus({preventScroll:true});});
+        label.append(input,swatch,document.createTextNode(text));$(legendId).append(label);
+      });
+      const hint=document.createElement('span');hint.className='series-hint';hint.textContent=config.grouped?'Each bar shows its selected series value.':'Top label = sum of the selected series.';$(legendId).append(hint);
+    }
+  }
+  function drawCharts(){const configs=views[state.section];for(let i=0;i<2;i++){const suffix=i?'b':'a',c=configs[i];$('chart-title-'+suffix).textContent=c.title;$('chart-note-'+suffix).textContent=c.note+(c.money?' · '+currency():'');chart('chart-'+suffix,'legend-'+suffix,c);}}
+  function openDetails(r){
+    $('detail-title').textContent=fullMonth(r.month)+' — '+(state.section==='sales'?'purchases & sales':state.section==='retention'?'retention & conversion':state.section==='attendance'?'attendance':'members & trials');
+    $('detail-scope').textContent=names[state.studio]+' · '+currency()+(r.partial?' · Partial month':'');
+    $('detail-values').replaceChildren();
+    for(const c of tableColumns()){
+      const term=document.createElement('dt'),desc=document.createElement('dd');term.textContent=c[0];desc.textContent=display(r,c[1],c[2])+(c[2]==='money'&&r.available?' '+currency():'');$('detail-values').append(term,desc);
+    }
+    $('detail').showModal();
+  }
+  function render(){
+    rows=Array.from({length:state.months},(_,i)=>row(add(state.end,i-state.months+1)));
+    const end=rows[rows.length-1];
+    $('selected-title').textContent=fullMonth(state.end);$('scope-label').textContent=names[state.studio]+' · '+currency();$('range-label').textContent=monthLabel(rows[0].month)+' – '+monthLabel(state.end);
+    $('window-count').textContent=state.months+' monthly bars';$('partial').hidden=!end.partial;
+    $('k-members').textContent=end.available?fmt(end.members):'N/A';$('k-trials').textContent=end.available?fmt(end.trials):'N/A';$('k-retention').textContent=end.available?fmt(end.retentionRate,1)+'%':'N/A';
+    $('k-sales').textContent=state.money?(end.available?fmt(end.sales,2):'N/A'):'Hidden';$('sales-hint').textContent=state.money?currency()+' · activation / sale month':'Requires money visibility';
+    $('section-note').textContent=notes[state.section];$('rate-wrap').hidden=state.section!=='retention';
+    $('section').setAttribute('aria-labelledby','tab-'+state.section);
+    document.querySelectorAll('[data-section]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.section===state.section)));
+    document.querySelectorAll('[data-months]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.months)===state.months)));
+    $('prev').disabled=state.end<=min;$('next').disabled=state.end>=max;
+    drawCharts();renderTable();
+  }
+  $('country').addEventListener('change',e=>{state.country=e.target.value;const list=state.country==='ES'?['estepona']:['piantini','bella-vista','arroyo-hondo','all'];$('studio').replaceChildren(...list.map(v=>{const o=document.createElement('option');o.value=v;o.textContent=names[v];return o;}));state.studio=list[0];render();});
+  $('studio').addEventListener('change',e=>{state.studio=e.target.value;render();});
+  $('ending').addEventListener('change',e=>{const m=e.target.value;if(m&&m>=min&&m<=max){state.end=m;render();}else e.target.value=state.end;});
+  $('prev').addEventListener('click',()=>{state.end=add(state.end,-1);$('ending').value=state.end;render();});$('next').addEventListener('click',()=>{state.end=add(state.end,1);$('ending').value=state.end;render();});
+  document.querySelectorAll('[data-months]').forEach(b=>b.addEventListener('click',()=>{state.months=Number(b.dataset.months);render();}));
+  document.querySelectorAll('[data-section]').forEach(b=>b.addEventListener('click',()=>{state.section=b.dataset.section;render();}));
+  $('rate').addEventListener('change',e=>{state.rate=e.target.value;render();});$('table-view').addEventListener('change',e=>{state.all=e.target.value==='all';renderTable();});$('access').addEventListener('change',e=>{state.money=e.target.value==='full';render();});$('close-detail').addEventListener('click',()=>$('detail').close());
+  render();new ResizeObserver(()=>drawCharts()).observe($('chart-a'));
+})();
+</script>
+</body>
+</html>

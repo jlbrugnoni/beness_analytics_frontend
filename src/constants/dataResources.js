@@ -148,6 +148,7 @@ export const dataResources = {
             { label: "MindBody Name", field: "mindbody_name" },
             { label: "Track Retention", field: "track_retention" },
             { label: "Trial Class", field: "is_trial_class" },
+            { label: "Performance classification", field: "performance_kind" },
             { label: "Active", field: "active" },
         ],
         fields: [
@@ -155,6 +156,12 @@ export const dataResources = {
             { name: "service_category", label: "Service Category", type: "serviceCategory" },
             { name: "track_retention", label: "Track Retention", type: "boolean", default: false },
             { name: "is_trial_class", label: "Trial Class", type: "boolean", default: false },
+            { name: "performance_kind", label: "Performance classification (non-memberships)", type: "select", default: "", emptyLabel: "Automatic / review if ambiguous", options: [
+                { value: "group_package", label: "Group package" },
+                { value: "group_single", label: "Single group class" },
+                { value: "private", label: "Private class or package" },
+                { value: "massage", label: "Massage or massage package" },
+            ] },
         ],
     },
     "payment-methods": {

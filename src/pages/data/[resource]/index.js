@@ -67,6 +67,8 @@ const labelTranslationKeys = {
     "Service Category": "data.fields.serviceCategory",
     "Track Retention": "data.fields.trackRetention",
     "Trial Class": "data.fields.trialClass",
+    "Performance classification": "data.fields.performanceKind",
+    "Performance classification (non-memberships)": "data.fields.performanceKind",
     "Schedule Status": "data.fields.scheduleStatus",
     "Expected Instructor": "data.fields.expectedInstructor",
     "Detected Class": "data.fields.detectedClass",
@@ -82,6 +84,11 @@ const labelTranslationKeys = {
 
 
 const optionTranslationKeys = {
+    "Automatic / review if ambiguous": "data.options.performanceAuto",
+    "Group package": "data.options.groupPackage",
+    "Single group class": "data.options.groupSingle",
+    "Private class or package": "data.options.privateService",
+    "Massage or massage package": "data.options.massageService",
     Group: "data.options.group",
     Private: "data.options.private",
     Mixed: "data.options.mixed",
@@ -328,7 +335,7 @@ export default function ResourcePage() {
                     required={field.required}
                     onChange={(event) => setFormData({ ...formData, [field.name]: event.target.value })}
                 >
-                    <MenuItem value="">{t("common.none")}</MenuItem>
+                    <MenuItem value="">{field.emptyLabel ? translateOption(t, field.emptyLabel) : t("common.none")}</MenuItem>
                     {options.map((option) => (
                         <MenuItem value={option.value} key={option.value}>
                             {translateOption(t, option.label)}

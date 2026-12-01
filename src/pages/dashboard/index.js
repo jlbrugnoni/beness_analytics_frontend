@@ -28,6 +28,14 @@ import Typography from "@mui/material/Typography";
 
 const MONTHLY_SECTIONS = [
     {
+        href: "/dashboard/studio-performance",
+        icon: AutoGraphIcon,
+        titleKey: "dashboard.hub.performance.title",
+        descriptionKey: "dashboard.hub.performance.description",
+        badgeKey: "dashboard.hub.badge.monthly",
+        badgeColor: "primary",
+    },
+    {
         href: "/dashboard/monthly",
         icon: CalendarMonthIcon,
         titleKey: "dashboard.hub.monthly.title",

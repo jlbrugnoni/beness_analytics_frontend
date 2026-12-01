@@ -58,7 +58,7 @@ const navItems = [
 ];
 
 
-export default function MainPage({ children }) {
+export default function MainPage({ children, hideScopeNotice = false }) {
     const router = useRouter();
     const [selectedIndex, setSelectedIndex] = useState(null);
     const [searchOpen, setSearchOpen] = useState(false);
@@ -399,7 +399,7 @@ export default function MainPage({ children }) {
                     </List>
                 </nav>
 
-                <main className={styles.main}>{(router.pathname.startsWith("/dashboard") || router.pathname.startsWith("/retention")) && <details className={styles.scopeNote}><summary>{t("responsive.scope")}</summary><Alert severity="info" sx={{mt:1}}>{t("access.analyticsScopeNotice")}</Alert></details>}
+                <main className={styles.main}>{!hideScopeNotice && (router.pathname.startsWith("/dashboard") || router.pathname.startsWith("/retention")) && <details className={styles.scopeNote}><summary>{t("responsive.scope")}</summary><Alert severity="info" sx={{mt:1}}>{t("access.analyticsScopeNotice")}</Alert></details>}
                 {children}</main>
             </div>
         </>
