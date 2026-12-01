@@ -1,5 +1,6 @@
 import {capabilityCategories} from "./capabilityCatalog.mjs";
 export const analyticsRoutes = {
+    "/dashboard/studio-performance": {capability: "can_view_monthly_dashboard"},
     "/follow-ups": {capability: "can_view_followup_cases"},
     "/dashboard/monthly": {capability: "can_view_monthly_dashboard"},
     "/dashboard/weekly-report": {capability: "can_view_weekly_report"},
