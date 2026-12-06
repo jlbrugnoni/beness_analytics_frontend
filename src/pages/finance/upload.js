@@ -2,7 +2,7 @@ import PaymentIdentityReview from "@/components/finance/PaymentIdentityReview";
 import InvoiceDateCorrection from "@/components/finance/InvoiceDateCorrection";
 import InvoiceSourceReview, { InvoiceImportFilters } from "@/components/finance/InvoiceSourceReview";
 import { formatMoney } from "@/utils/formatMoney";
-import { useRouter } from "next/router";
+import useFinanceSelection from "@/components/finance/useFinanceSelection";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import axios from "axios";
@@ -11,9 +11,8 @@ import { api, auth, empty, legacy, routes, Pages, SourceDialog, useWorkspace, Wo
 import BankImportReviewDialog from "@/components/finance/BankImportReviewDialog";
 
 export default function FinanceUpload() {
-    const router = useRouter();
     const { access, canRead, options, loading, error, setError, w, t } = useWorkspace();
-    const [company, setCompany] = useState(""); const [type, setType] = useState("bank"); const [account, setAccount] = useState("");
+    const {company,setCompany,month}=useFinanceSelection(options.companies,{enabled:canRead}); const [type, setType] = useState("bank"); const [account, setAccount] = useState("");
     const [file, setFile] = useState(null); const [fileKey, setFileKey] = useState(0); const [busy, setBusy] = useState(false);
     const [batch, setBatch] = useState(null); const [plan, setPlan] = useState(null); const [page, setPage] = useState(1); const [pending, setPending] = useState(false);
     const [history, setHistory] = useState(empty); const [historyPage, setHistoryPage] = useState(1); const [refresh, setRefresh] = useState(0);
@@ -29,8 +28,7 @@ export default function FinanceUpload() {
     const ready = canRead && company && (type !== "bank" || account) && (type === "invoices" || canBank);
     const select = (value) => { setBatch(value ? { ...value } : null); setPlan(null); setPage(1); setDone(false); setSource(null); setReview(false); setOperation("commit"); setInvoiceFilters({ outcome: "all", search: "" }); setDateCorrection(null); setIdentity(null); setIdentityOnly(false); setError(""); };
     const reset = () => { select(null); setFile(null); setFileKey((old) => old + 1); setHistory(empty); setHistoryPage(1); };
-    useEffect(() => { if (router.query.company && options.companies.some((c) => c.id === Number(router.query.company))) setCompany(String(router.query.company)); }, [router.query.company, options.companies]);
-    useEffect(() => { if (!canRead) { setIdentity(null); setDateCorrection(null); setBatch(null); setSource(null); setConfirm(false); setReview(false); setPlan(null); setCompany(""); } }, [canRead]);
+    useEffect(() => { if (!canRead) { setIdentity(null); setDateCorrection(null); setBatch(null); setSource(null); setConfirm(false); setReview(false); setPlan(null); } }, [canRead]);
     useEffect(() => { let active = true; setHistory(empty);
         if (!ready) return undefined;
         const params = new URLSearchParams({ [type === "bank" ? "account" : "company"]: type === "bank" ? account : company, page: historyPage });
@@ -60,7 +58,7 @@ export default function FinanceUpload() {
     };
     const summary = batch?.summary || {}; const range = batch?.date_range || [summary.first_bank_date || summary.first_date, summary.last_bank_date || summary.last_date];
     const rows = plan?.rows || empty;
-    return <WorkspaceFrame title={w("upload")} current="upload" company={company}>
+    return <WorkspaceFrame title={w("upload")} current="upload" company={company} month={month}>
         {!canRead ? <Alert severity="warning">{w("denied")}</Alert> : <>
             {error && <Alert severity="error">{error}</Alert>}{loading && <CircularProgress />}
             <Paper component="form" variant="outlined" onSubmit={upload} sx={{ p: 2 }}><Stack spacing={2}>

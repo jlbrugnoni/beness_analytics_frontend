@@ -2,13 +2,15 @@ import { formatMoney, formatFinanceValue, formatFinanceCell } from "@/utils/form
 import { useCallback, useEffect, useRef, useState } from "react";
 import axios from "axios";
 import Head from "next/head";
-import { useRouter } from "next/router";
+import FinanceNavigation from "@/components/finance/FinanceNavigation";
+import useFinanceSelection from "@/components/finance/useFinanceSelection";
 import Link from "next/link";
 import { Alert, Box, Button, Checkbox, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography, Tab, Tabs } from "@mui/material";
 import MainPage from "@/pages/mainPage";
 import MigrationCashImport from "@/components/finance/MigrationCashImport";
 import MigrationBankImport from "@/components/finance/MigrationBankImport";
 import MigrationAlegraImport from "@/components/finance/MigrationAlegraImport";
+import HistoricalTaxSetup from "@/components/finance/HistoricalTaxSetup";
 import useAccess from "@/hooks/useAccess";
 import useI18n from "@/hooks/useI18n";
 
@@ -17,12 +19,11 @@ const auth = () => ({ headers: { Authorization: `Token ${sessionStorage.getItem(
 const empty = { results: [], count: 0 };
 
 export default function MigrationImports() {
-    const { query } = useRouter(); const requestedCompany = query.company;
     const { t } = useI18n(); const label = useCallback((key) => t(`finance.migration.${key}`), [t]); const access = useAccess();
     const canRead = Boolean(access.finance?.can_enter && access.capabilities?.can_view_finance_bank_accounts && access.capabilities?.can_view_sensitive_finance);
     const canImport = canRead && access.capabilities?.can_import_finance_migration;
     const [section, setSection] = useState("bank");
-    const [companies, setCompanies] = useState([]); const [companyId, setCompanyId] = useState("");
+    const [companies, setCompanies] = useState([]); const {company:companyId,setCompany:setCompanyId,month}=useFinanceSelection(companies,{enabled:canRead,selectFirst:true});
     const [defaultStudio, setDefaultStudio] = useState("");
     const [supervised, setSupervised] = useState(true);
     const [file, setFile] = useState(null); const [fileKey, setFileKey] = useState(0);
@@ -34,10 +35,10 @@ export default function MigrationImports() {
     const [busy, setBusy] = useState(false); const [loading, setLoading] = useState(false); const [rowsLoading, setRowsLoading] = useState(false); const [error, setError] = useState("");
     const uploadVersion = useRef(0);
     useEffect(() => {
-        let active = true; setCompanies([]); setCompanyId(""); setBatch(null); setRaw(null); setDetail(null);
-        if (canRead) axios.get(api("companies/"), auth()).then(({ data }) => { if (active) { setCompanies(data); setCompanyId(data.find((item) => item.active && item.id === Number(requestedCompany))?.id || data.find((item) => item.active)?.id || data[0]?.id || ""); } }).catch(() => { if (active) setError(t("finance.migration.error")); });
+        let active = true; setCompanies([]); setBatch(null); setRaw(null); setDetail(null);
+        if (canRead) axios.get(api("companies/"), auth()).then(({ data }) => { if (active) { setCompanies(data); } }).catch(() => { if (active) setError(t("finance.migration.error")); });
         return () => { active = false; uploadVersion.current += 1; };
-    }, [canRead, t, requestedCompany]);
+    }, [canRead, t]);
     useEffect(() => {
         let active = true; setHistory(empty);
         if (!companyId || !canRead) return undefined;
@@ -80,11 +81,12 @@ export default function MigrationImports() {
     const totals = rows.filtered_totals || summary?.all_rows || { rows: 0, valid_amount_date_rows: 0, review_rows: 0, credit_total: "0.00", debit_total: "0.00" };
     const issueText = (issue) => `${label(`issue.${issue.code}`)} (${label(issue.field === "bank_date" ? "date" : issue.field === "operation_date" ? "operationDate" : issue.field)})`;
     return <MainPage><Head><title>{label("title")} | Beness Analytics</title></Head><Stack spacing={2} sx={{ p: { xs: 2, md: 3 }, maxWidth: 1350, width: "100%", minWidth: 0, boxSizing: "border-box" }}>
-        <Link href="/finance">{t("finance.config.back")}</Link><Typography component="h1" variant="h4">{label("title")}</Typography><Typography variant="body2">{label("intro")}</Typography>
+        <FinanceNavigation current="initialSetup" company={companyId} month={month} /><Typography component="h1" variant="h4">{label("title")}</Typography><Typography variant="body2">{label("intro")}</Typography>
         {!canRead ? <Alert severity="warning">{label("denied")}</Alert> : <>
             {error && <Alert severity="error" sx={{ overflowWrap: "anywhere" }}>{error}</Alert>}
             {!companies.length ? <Alert severity="info">{label("noCompanies")}</Alert> : <>
                 <TextField select label={label("company")} value={companyId} disabled={busy} onChange={(event) => { setCompanyId(event.target.value); setHistoryPage(1); setBatch(null); setDetail(null); setFile(null); setFileKey((old) => old + 1); setError(""); }}>{companies.map((item) => <MenuItem key={item.id} value={item.id}>{item.name} ({item.default_currency})</MenuItem>)}</TextField>
+                {canImport && <HistoricalTaxSetup key={companyId} company={companyId} />}
                 {canImport && <Paper variant="outlined" component="form" onSubmit={upload} sx={{ p: 2 }}><Stack spacing={2}><Typography variant="body2">{label(company?.country === "ES" ? "spainHelp" : "help")}</Typography>{company?.country === "ES" && <TextField select required label={label("defaultStudio")} value={defaultStudio} disabled={busy} onChange={(event) => setDefaultStudio(event.target.value)}><MenuItem value="">{label("chooseStudio")}</MenuItem>{company.studios.map((studio) => <MenuItem key={studio.id} value={String(studio.id)}>{studio.name}</MenuItem>)}</TextField>}<FormControlLabel control={<Checkbox checked={supervised} disabled={busy} onChange={(e) => setSupervised(e.target.checked)} />} label={label("supervised")} /><Typography variant="caption">{label("supervisedHelp")}</Typography><Box component="input" key={fileKey} type="file" accept=".xlsx" aria-label={label("file")} disabled={busy} onChange={(event) => setFile(event.target.files?.[0] || null)} /><Button type="submit" variant="contained" disabled={busy || !file || file.size > 5 * 1024 * 1024 || !company?.active || (company.country === "ES" && !defaultStudio)}>{label("upload")}</Button></Stack></Paper>}
                 <Typography component="h2" variant="h5">{label("history")}</Typography><Button disabled={busy || loading} onClick={() => setRefresh((old) => old + 1)}>{label("refresh")}</Button>
                 {loading ? <CircularProgress /> : !history.count ? <Typography>{label("empty")}</Typography> : history.results.map((entry) => <Paper variant="outlined" key={entry.id} sx={{ p: 2 }}><Stack direction="row" spacing={2} useFlexGap flexWrap="wrap" alignItems="center"><Typography>#{entry.id} · {entry.file_name} · {entry.selected_month.slice(0, 7)}</Typography><Chip label={label(entry.status === "failed" ? "failed" : "sourceParsed")} />{entry.supervised && <Chip size="small" label={label("supervisedBadge")} />}<Button disabled={busy} onClick={() => open(entry)}>{label("open")}</Button></Stack></Paper>)}

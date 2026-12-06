@@ -4,6 +4,8 @@ import Link from "next/link";
 import Head from "next/head";
 import { Alert, Button, CircularProgress, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from "@mui/material";
 import MainPage from "@/pages/mainPage";
+import FinanceNavigation from "@/components/finance/FinanceNavigation";
+import useFinanceSelection from "@/components/finance/useFinanceSelection";
 import useAccess from "@/hooks/useAccess";
 import useI18n from "@/hooks/useI18n";
 import { fetchApiRows } from "@/utils/fetchApiRows";
@@ -22,7 +24,7 @@ export default function CategoryCatalog() {
     const access = useAccess();
     const allowed = Boolean(access.finance?.can_enter && access.capabilities?.can_import_finance_migration && access.capabilities?.can_view_sensitive_finance);
     const [companies, setCompanies] = useState([]);
-    const [company, setCompany] = useState("");
+    const {company,setCompany,month}=useFinanceSelection(companies,{enabled:allowed,selectFirst:companies.length===1});
     const [source, setSource] = useState("csv");
     const [mode, setMode] = useState("merge");
     const [file, setFile] = useState(null);
@@ -37,7 +39,7 @@ export default function CategoryCatalog() {
         if (!allowed) return undefined;
         setLoading(true);
         fetchApiRows(`${base}/api/finance/companies/`, headers(), base).then((rows) => {
-            if (active) { setCompanies(rows); setCompany((value) => value || (rows.length === 1 ? rows[0].id : "")); }
+            if (active) { setCompanies(rows); }
         }).catch((failure) => { if (active) setError(errorText(failure, t("finance.config.error"))); })
             .finally(() => { if (active) setLoading(false); });
         return () => { active = false; };
@@ -72,7 +74,7 @@ export default function CategoryCatalog() {
     };
     return <MainPage><Head><title>{label("title")} | Beness Analytics</title></Head>
         <Stack spacing={2} sx={{ p: { xs: 2, md: 3 }, maxWidth: 1100, minWidth: 0, width: "100%", boxSizing: "border-box" }}>
-            <Button component={Link} href="/finance" sx={{ alignSelf: "flex-start" }}>{t("finance.config.back")}</Button>
+            <FinanceNavigation current="catalog" company={company} month={month} />
             <Typography variant="h4" component="h1">{label("title")}</Typography>
             <Typography>{label("help")}</Typography>
             {!allowed ? <Alert severity="warning">{label("permission")}</Alert> : <>

@@ -7,6 +7,7 @@ import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack
 import MainPage from "@/pages/mainPage";
 import useAccess from "@/hooks/useAccess";
 import useI18n from "@/hooks/useI18n";
+import FinanceNavigation from "@/components/finance/FinanceNavigation";
 
 export const api = (path) => `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/finance/${path}`;
 export const auth = () => ({ headers: { Authorization: `Token ${sessionStorage.getItem("token")}` } });
@@ -24,10 +25,9 @@ export function useWorkspace() {
     }, [canRead, t, optionsRevision]);
     return { access, canRead, options, loading, error, setError, reloadOptions: () => setOptionsRevision((old) => old + 1), t, w: (key) => t(`finance.workspace.${key}`, key) };
 }
-export function WorkspaceFrame({ title, children, current, company }) {
-    const { t } = useI18n(); const access = useAccess(); const w = (key) => t(`finance.workspace.${key}`);
+export function WorkspaceFrame({ title, children, current, company, month }) {
     return <MainPage><Head><title>{title} | Beness Analytics</title></Head><Stack spacing={2} sx={{ p: { xs: 2, md: 3 }, minWidth: 0, width: "100%", boxSizing: "border-box" }}>
-        <Stack direction="row" gap={1} useFlexGap flexWrap="wrap"><Button component={Link} href={`/finance/records${company ? `?company=${company}` : ""}`} variant={current === "records" ? "contained" : "text"}>{w("records")}</Button><Button component={Link} href={`/finance/upload${company ? `?company=${company}` : ""}`} variant={current === "upload" ? "contained" : "text"}>{w("upload")}</Button>{access.capabilities?.can_view_finance_bank_accounts && <Button component={Link} href={`/finance/closures${company ? `?company=${company}` : ""}`} variant={current === "closures" ? "contained" : "text"}>{w("closures")}</Button>}{access.capabilities?.can_manage_finance_settings && <Button component={Link} href="/finance/configuration">{w("settings")}</Button>}<Button component={Link} href={`/finance/migration-imports${company ? `?company=${company}` : ""}`}>{w("initialSetup")}</Button>{access.capabilities?.can_import_finance_migration && <Button component={Link} href="/finance/category-catalog">{t("finance.catalog.title")}</Button>}</Stack>
+        <FinanceNavigation current={current} company={company} month={month} />
         <Typography component="h1" variant="h4">{title}</Typography>{children}
     </Stack></MainPage>;
 }
