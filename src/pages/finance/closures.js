@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useRouter } from "next/router";
+import useFinanceSelection, {financeHref} from "@/components/finance/useFinanceSelection";
 import Link from "next/link";
 import axios from "axios";
 import { Alert, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from "@mui/material";
@@ -11,7 +11,6 @@ import ClosureCheckDialog from "@/components/finance/ClosureCheckDialog";
 import { api, auth, Pages, useWorkspace, WorkspaceFrame } from "@/components/finance/workspace/common";
 import { formatMoney } from "@/utils/formatMoney";
 
-const localMonth = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; };
 const validMonth = (value) => typeof value === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(value) && Number(value.slice(0, 4)) > 0;
 const money = (v) => v === null || v === undefined ? "—" : formatMoney(v);
 const recordIssues = new Set(["payment_link", "payment_method", "invalid_facts", "source_currency", "studio_missing", "method_review", "studio_review", "invoice_review", "movement_type", "operation_date", "unreviewed", "cash_account", "invoice_without_payments"]);
@@ -32,7 +31,7 @@ function Evidence({ selected, close, company, month, studio, options, canEdit, c
     return <><Dialog open={Boolean(selected)} onClose={close} fullWidth maxWidth="lg"><DialogTitle>{selected?.issue ? w(`closure_issue_${selected.issue}`) : w("closure_evidence")}{selected?.day ? ` · ${selected.day}` : ""}</DialogTitle><DialogContent>
         {!selected?.side && <Stack direction="row" gap={1} sx={{ mb: 2 }}>{["all", "expected", "actual"].map((side) => <Button key={side} variant={sideFilter === side ? "contained" : "text"} onClick={() => { setSideFilter(side); setPage(1); }}>{w(side === "all" ? "all" : side === "expected" ? "closure_gross" : "closure_actual")}</Button>)}</Stack>}{error && <Alert severity="error">{error}</Alert>}{busy ? <CircularProgress /> : <TableContainer><Table size="small"><TableHead><TableRow>{["closure_side", "number", "date", "closure_bankDate", "amount", "studio", "closure_reference", "closure_notes"].map((key) => <TableCell key={key}>{w(key)}</TableCell>)}</TableRow></TableHead><TableBody>{data.results.map((r) => <TableRow key={`${r.side}-${r.id}`}><TableCell>{w(`closure_${r.side}`)}</TableCell><TableCell><Button onClick={() => open(r)}>{r.number || r.id}</Button></TableCell><TableCell sx={{ whiteSpace: "nowrap" }}>{r.date || "—"}</TableCell><TableCell sx={{ whiteSpace: "nowrap" }}>{r.bank_date || "—"}</TableCell><TableCell sx={{ whiteSpace: "nowrap" }}>{money(r.amount)} {r.currency}</TableCell><TableCell>{r.studio_name || "—"}</TableCell><TableCell>{r.invoice || r.account_name}<Typography variant="caption" display="block">{r.file_name || r.description}</Typography></TableCell><TableCell>{r.issues.map((key) => w(`closure_issue_${key}`)).join(" · ")}{r.excluded_kind && w(`closure_excluded_${r.excluded_kind}`)}{!r.included && !r.excluded_kind && <Typography variant="caption" display="block">{w("closure_notIncluded")}</Typography>}</TableCell></TableRow>)}{!data.count && <TableRow><TableCell colSpan={8}>{w("empty")}</TableCell></TableRow>}</TableBody></Table></TableContainer>}
         <Pages data={data} page={page} setPage={setPage} busy={busy} w={w} />
-    </DialogContent><DialogActions><Button component={Link} href={`/finance/records?company=${company}`}>{w("records")}</Button><Button onClick={close}>{w("close")}</Button></DialogActions></Dialog>
+    </DialogContent><DialogActions><Button component={Link} href={financeHref("/finance/records",company,month)}>{w("records")}</Button><Button onClick={close}>{w("close")}</Button></DialogActions></Dialog>
         <BankDialog record={record?.kind === "bank" ? record : null} close={() => setRecord(null)} company={company} optionsForManual={options} canReopen={canReopen} canEdit={canEdit} changed={saved} w={w} t={t} />
         <MindbodySaleDialog record={record?.provider === "mindbody" ? record : null} company={company} studios={options.studios.filter((row) => row.site_id === options.companies.find((c) => c.id === Number(company))?.site)} close={() => setRecord(null)} changed={saved} canReopen={canReopen} canEdit={canEdit} canPayments w={w} t={t} />
         <InvoiceDialog record={record && record.kind !== "bank" && record.provider !== "mindbody" ? record : null} kind={record?.kind} close={() => setRecord(null)} company={company} studios={options.studios.filter((row) => row.site_id === options.companies.find((c) => c.id === Number(company))?.site)} canReopen={canReopen} canEdit={canEdit} canPayments canReview={canReview} w={w} t={t} changed={saved} />
@@ -40,13 +39,11 @@ function Evidence({ selected, close, company, month, studio, options, canEdit, c
 }
 
 export default function Closures() {
-    const { access, canRead, options, loading, error, setError, w, t } = useWorkspace(); const router = useRouter();
-    const [company, setCompany] = useState(""); const [month, setMonth] = useState(localMonth); const [studio, setStudio] = useState(""); const [refresh, setRefresh] = useState(0);
+    const { access, canRead, options, loading, error, setError, w, t } = useWorkspace();
+    const {company,setCompany,month,setMonth}=useFinanceSelection(options.companies,{enabled:canRead}); const [studio, setStudio] = useState(""); const [refresh, setRefresh] = useState(0);
     const [checking, setChecking] = useState(null);
     const [data, setData] = useState(null); const [busy, setBusy] = useState(false); const [method, setMethod] = useState(null); const [evidence, setEvidence] = useState(null);
     const selected = options.companies.find((c) => c.id === Number(company)); const allowed = canRead && Boolean(access.capabilities?.can_view_finance_bank_accounts);
-    useEffect(() => { if (router.query.company && options.companies.some((c) => c.id === Number(router.query.company))) setCompany(String(router.query.company)); }, [router.query.company, options.companies]);
-    useEffect(() => { if (validMonth(router.query.month)) setMonth(router.query.month); }, [router.query.month]);
     useEffect(() => { let live = true; setData(null); setMethod(null); setEvidence(null); setChecking(null);
         if (!allowed || !company || !validMonth(month)) return undefined;
         setBusy(true); setError(""); const params = new URLSearchParams({ company, month, ...(studio ? { studio } : {}) });
@@ -59,7 +56,7 @@ export default function Closures() {
         setData(result); setMethod((old) => old ? result.methods.find((row) => row.channel === old.channel) : null); setChecking(null);
     };
     const channel = (key) => t(`finance.receipts.channel.${key}`);
-    return <WorkspaceFrame title={w("closures")} current="closures" company={company}>
+    return <WorkspaceFrame title={w("closures")} current="closures" company={company} month={month}>
         {!allowed ? <Alert severity="warning">{w("denied")}</Alert> : <>
             <Stack direction="row" spacing={2} useFlexGap flexWrap="wrap">
                 <TextField select label={w("company")} value={company} sx={{ minWidth: 260 }} onChange={(e) => { setCompany(String(e.target.value)); setStudio(""); }}><MenuItem value="">{w("choose")}</MenuItem>{options.companies.map((c) => <MenuItem key={c.id} value={String(c.id)}>{c.name} · {c.currency}</MenuItem>)}</TextField>

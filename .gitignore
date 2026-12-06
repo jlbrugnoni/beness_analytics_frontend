@@ -38,3 +38,5 @@ yarn-error.log*
 # Isolated client follow-up development runtime
 /.next-crm/
 /.next-crm-build/
+
+/.next-finance-results/

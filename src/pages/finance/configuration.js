@@ -7,6 +7,7 @@ import Link from "next/link";
 import { Alert, Box, Button, Checkbox, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle,
     FormControlLabel, MenuItem, Paper, Stack, Switch, Tab, Tabs, TextField, Typography } from "@mui/material";
 import MainPage from "@/pages/mainPage";
+import FinanceNavigation from "@/components/finance/FinanceNavigation";
 import useAccess from "@/hooks/useAccess";
 import useI18n from "@/hooks/useI18n";
 import CategoryConfiguration from "@/components/finance/CategoryConfiguration";
@@ -115,7 +116,7 @@ export default function FinanceConfiguration() {
     const rows = data[section];
     return <MainPage><Head><title>{t("finance.config.title")} | Beness Analytics</title></Head>
         <Stack spacing={2} sx={{ p: { xs: 2, md: 3 }, maxWidth: 1100 }}>
-            <Button component={Link} href="/finance" sx={{ alignSelf: "flex-start" }}>{t("finance.config.back")}</Button>
+            <FinanceNavigation current="settings" />
             <Typography variant="h4" component="h1">{t("finance.config.title")}</Typography>
             <Typography color="text.secondary">{t("finance.config.intro")}</Typography>
             {!canManage && <Alert severity="warning">{t("finance.denied")}</Alert>}

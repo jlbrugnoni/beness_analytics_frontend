@@ -1,6 +1,6 @@
 import { formatMoney } from "@/utils/formatMoney";
 import { useEffect, useState } from "react";
-import { useRouter } from "next/router";
+import useFinanceSelection from "@/components/finance/useFinanceSelection";
 import axios from "axios";
 import { Alert, Box, Button, CircularProgress, IconButton, Menu, MenuItem, Tooltip, Paper, Stack, Tab, Tabs, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TableSortLabel, TextField, Typography } from "@mui/material";
 import { api, auth, empty, Pages, SourceDialog, useWorkspace, WorkspaceFrame } from "@/components/finance/workspace/common";
@@ -13,8 +13,8 @@ import MindbodySaleDialog from "@/components/finance/workspace/MindbodySaleDialo
 import InvoiceDialog from "@/components/finance/workspace/InvoiceDialog";
 
 export default function FinanceRecords() {
-    const { access, canRead, options, reloadOptions, loading, error, setError, w, t } = useWorkspace(); const router = useRouter();
-    const [company, setCompany] = useState(""); const [kind, setKind] = useState("debit"); const [page, setPage] = useState(1);
+    const { access, canRead, options, reloadOptions, loading, error, setError, w, t } = useWorkspace();
+    const {company,setCompany,month,setMonth}=useFinanceSelection(options.companies,{enabled:canRead}); const [kind, setKind] = useState("debit"); const [page, setPage] = useState(1);
     const [creating, setCreating] = useState(false); const [menuAnchor, setMenuAnchor] = useState(null);
     const [filters, setFilters] = useState({ search: "", start: "", end: "", status: "all", studio: "", account: "", category: "", subcategory: "", channel: "", origin: "all", sort: "-date" }); const [applied, setApplied] = useState(filters);
     const [data, setData] = useState(empty); const [pending, setPending] = useState(false); const [refresh, setRefresh] = useState(0);
@@ -23,10 +23,9 @@ export default function FinanceRecords() {
     const [record, setRecord] = useState(null); const [source, setSource] = useState(null);
     const canBank = Boolean(access.capabilities?.can_view_finance_bank_accounts); const selected = options.companies.find((c) => c.id === Number(company)); const bank = ["debit", "credit"].includes(kind);
     const studios = options.studios.filter((s) => s.site_id === selected?.site);
-    useEffect(() => { if (!canRead) { setRecord(null); setSource(null); setCompany(""); } }, [canRead]);
+    useEffect(() => { if (!canRead) { setRecord(null); setSource(null); } }, [canRead]);
     useEffect(() => { if (canRead && !canBank && bank) { setRecord(null); setSource(null); setData(empty); setKind("invoices"); } }, [canRead, canBank, bank]);
     // Site membership is supplied by the backend, never inferred from studio names.
-    useEffect(() => { if (router.query.company && options.companies.some((c) => c.id === Number(router.query.company))) setCompany(String(router.query.company)); }, [router.query.company, options.companies]);
     useEffect(() => {
         let active = true; setData(empty);
         if (!canRead || !company) return undefined;
@@ -49,7 +48,7 @@ export default function FinanceRecords() {
         finally { setRecognizing(false); }
     };
     const sort = (key) => { const value = applied.sort === key ? `-${key}` : key; setFilters({ ...filters, sort: value }); setApplied({ ...applied, sort: value }); setPage(1); };
-    return <WorkspaceFrame title={w("records")} current="records" company={company}>
+    return <WorkspaceFrame title={w("records")} current="records" company={company} month={month}>
         {!canRead ? <Alert severity="warning">{w("denied")}</Alert> : <>
             {error && <Alert severity="error">{error}</Alert>}{loading && <CircularProgress />}
             <TextField select label={w("company")} value={company} sx={{ maxWidth: 520 }} onChange={(event) => { setCompany(String(event.target.value)); chooseKind(canBank ? "debit" : "invoices"); setRecognitionResult(null); setPage(1); setError(""); setRecord(null); setFilters({ ...filters, studio: "", account: "", category: "", subcategory: "", channel: "", status: "all" }); setApplied({ ...applied, studio: "", account: "", category: "", subcategory: "", channel: "", status: "all" }); }}><MenuItem value="">{w("choose")}</MenuItem>{options.companies.map((c) => <MenuItem key={c.id} value={String(c.id)}>{c.name} · {c.currency}</MenuItem>)}</TextField>
@@ -64,7 +63,7 @@ export default function FinanceRecords() {
                         {kind === "credit" && access.capabilities?.can_edit_finance && <Box sx={{ ml: "auto" }}><Tooltip title={w("moreActions")}><IconButton aria-label={w("moreActions")} aria-controls={menuAnchor ? "income-actions" : undefined} aria-haspopup="true" aria-expanded={Boolean(menuAnchor)} onClick={(event) => setMenuAnchor(event.currentTarget)}><MoreVertIcon /></IconButton></Tooltip><Menu id="income-actions" anchorEl={menuAnchor} open={Boolean(menuAnchor)} onClose={() => setMenuAnchor(null)}><MenuItem disabled={recognizing || pending} onClick={() => { setMenuAnchor(null); recognizeTerminals(); }}>{w("recognizeTerminals")}</MenuItem></Menu></Box>}
                     </Stack>}
                     {kind === "credit" && recognitionResult !== null && <Alert severity="success">{w("recognizedCount")}: {recognitionResult}</Alert>}
-                    <Paper variant="outlined" component="form" sx={{ p: 2 }} onSubmit={(event) => { event.preventDefault(); setApplied(filters); setPage(1); setRefresh((old) => old + 1); setError(""); }}><Stack direction="row" gap={2} useFlexGap flexWrap="wrap">
+                    <Paper variant="outlined" component="form" sx={{ p: 2 }} onSubmit={(event) => { event.preventDefault(); if(filters.start&&filters.end&&filters.start.slice(0,7)===filters.end.slice(0,7))setMonth(filters.start.slice(0,7)); setApplied(filters); setPage(1); setRefresh((old) => old + 1); setError(""); }}><Stack direction="row" gap={2} useFlexGap flexWrap="wrap">
                         <TextField size="small" label={w("search")} value={filters.search} onChange={(event) => setFilters({ ...filters, search: event.target.value })} sx={{ minWidth: 250 }} />
                         {["start", "end"].map((key) => <TextField key={key} size="small" type="date" label={w(key)} InputLabelProps={{ shrink: true }} value={filters[key]} onChange={(event) => setFilters({ ...filters, [key]: event.target.value })} />)}
                         <TextField select SelectProps={{ displayEmpty: true }} InputLabelProps={{ shrink: true }} size="small" label={w("status")} value={filters.status} sx={{ minWidth: 160 }} onChange={(event) => setFilters({ ...filters, status: event.target.value })}>{["all", "review", ...(bank ? [...(kind === "debit" ? ["missing_category"] : ["method_review"]), "reviewed", "unreviewed"] : ["reviewed", "unreviewed", "unreconciled", "reconciled"])].map((key) => <MenuItem key={key} value={key}>{w(key)}</MenuItem>)}</TextField>
