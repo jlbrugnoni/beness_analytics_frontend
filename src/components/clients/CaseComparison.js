@@ -30,7 +30,10 @@ export default function CaseComparison({workspace,t,language}) {
                 <Typography fontWeight={600}>{t('comparison.latest')}</Typography>
                 <Detail label={t('comparison.studio')}>{latest.studio.name}</Detail>
                 <Detail label={t('comparison.asOf')}>{day(latest.as_of_date)}</Detail>
-                <Detail label={`${t('comparison.monthlyCategory')} · ${displayMonth(latest.month,language)}`}>{t(`crm.reason.${latest.reason}`)}</Detail>
+                <Detail label={`${t('comparison.monthlyCategory')} · ${displayMonth(latest.month,language)}`}>{t(`crm.reason.${latest.monthly_reason || latest.reason}`)}</Detail>
+                {latest.reason_context==='last_meaningful_status' && <Detail label={t('improvements.followupSituation')}>{t(`crm.reason.${latest.reason}`)}<Typography variant="caption" display="block" color="text.secondary">{t('improvements.lastMeaningfulHelp')}</Typography></Detail>}
+                {latest.reason_context==='trial_pending_purchase' && <Alert severity="info">{t('improvements.trialPendingHelp')}</Alert>}
+                {latest.reason_context==='trial_purchase' && <Alert severity="info">{t('improvements.trialPurchaseHelp')}</Alert>}
                 {latest.provisional && <Box><Chip size="small" label={t('overview.provisional')} /></Box>}
                 <Typography variant="caption" color="text.secondary">{t('comparison.currentMonthHelp')}</Typography>
                 <Divider />

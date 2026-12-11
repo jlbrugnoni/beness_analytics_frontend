@@ -66,7 +66,7 @@ export default function MonthlyClientsOverview() {
     const data=ready && hasLocations && studioSelected && payload?.key===requestKey ? payload.data : null;
     const options=locationOptions(access,data?.options);
     const studios=view.site ? options.studios.filter(s=>String(s.site_id)===String(view.site)) : options.studios;
-    const activeAdvanced=[...(view.segment==='members' && view.category==='not_renewed'?[]:[view.activity]),view.non_member_status,view.trial].filter(value=>value!=='all').length;
+    const activeAdvanced=[...(view.segment==='members' && view.category==='not_renewed'?[]:[view.activity]),view.non_member_status,view.trial].filter(value=>value!=='all').length + [view.min_lifetime_visits,view.min_lifetime_purchases].filter(value=>value!=='').length;
     const selectedCase=ready && hasLocations && canViewCases && caseSelection?.key===requestKey?caseSelection:null;
     const onCase=(caseId,scope)=>setCaseSelection({id:caseId,scope,key:requestKey,version:++caseOpenCounter.current});
     const selectedCreation=ready && hasLocations && creationSelection?.key===requestKey?creationSelection:null;
@@ -204,10 +204,13 @@ export default function MonthlyClientsOverview() {
                                 {select('activity',t('overview.activityFilter'),ACTIVITIES,'overview.activity',t('overview.allActivity'))}
                                 {select('non_member_status',t('overview.nonMemberFilter'),NON_MEMBER_STATES,'overview.category',t('overview.allActivity'))}
                                 {select('trial',t('overview.trialFilter'),TRIAL_FILTERS,'overview.trialFilter',t('overview.allTrials'))}
+                                {['min_lifetime_visits','min_lifetime_purchases'].map(field=><TextField key={field} size="small" fullWidth type="number"
+                                    label={t(`improvements.${field}`)} value={view[field]} inputProps={{min:0,max:999999999,step:1}}
+                                    onChange={event=>{const value=event.target.value;if(/^\d{0,9}$/.test(value))commit({[field]:value});}} />)}
                                 <Stack direction="row" alignItems="center" gap={1}>
                                     <TextField select fullWidth size="small" label={t('overview.sortBy')} value={view.ordering.replace(/^-/, '')}
                                         onChange={event=>commit({ordering:(view.ordering.startsWith('-')?'-':'')+event.target.value})}>
-                                        {ORDER_FIELDS.filter(field=>field!=='selected_month_spending' || canViewMoney).map(field=><MenuItem value={field} key={field}>{t(`overview.sort.${field}`)}</MenuItem>)}
+                                        {ORDER_FIELDS.filter(field=>field!=='selected_month_spending' && (field!=='lifetime_spending' || canViewMoney)).map(field=><MenuItem value={field} key={field}>{t(`overview.sort.${field}`)}</MenuItem>)}
                                     </TextField>
                                     <Tooltip title={t(view.ordering.startsWith('-')?'overview.descending':'overview.ascending')}>
                                         <IconButton aria-label={t('overview.reverseSort')} onClick={()=>commit({ordering:view.ordering.startsWith('-')?view.ordering.slice(1):'-'+view.ordering})}><SwapVertIcon /></IconButton>
@@ -224,6 +227,7 @@ export default function MonthlyClientsOverview() {
                 {ready && hasLocations && !studioSelected && <Typography role="status" sx={{py:4,textAlign:'center'}} color="text.secondary">{t('overview.chooseStudio')}</Typography>}
                 {hasLocations && studioSelected && <Paper ref={tableRef} variant="outlined" sx={{borderRadius:2,overflow:'hidden',minHeight:!data?tableHeight:undefined,overflowAnchor:'none'}}>
                     <ClientCategoryFilters {...{view,data,t,language}} onChange={commit} />
+                    {data && <Typography variant="caption" color="text.secondary" component="p" sx={{px:2,pt:1.5}}>{t("improvements.lifetimeHelp")}</Typography>}
                     {loading && <LinearProgress aria-label={t('overview.loading')} />}
                     {data?.results.length>0 && <MonthlyClientList rows={data.results.map(row=>view.segment==='trials'?{...row,category:row.trial_category || row.category}:row)} ordering={view.ordering} onSort={onSort}
                         onDetails={row=>setSelected({key:requestKey,row})} {...{canViewMoney,canViewCases,canCreateCases,onCase,onCreate,t,language}} />}

@@ -71,8 +71,9 @@ test('English/Spanish cover all category, warning, trial and ordering keys',()=>
     for(const language of ['en','es']) for(const [prefix,values]of [['category',CATEGORIES],['warning',WARNING_KEYS],['trialFilter',TRIAL_FILTERS],['sort',ORDER_FIELDS]])
         for(const value of values)assert.ok(translations[language][`overview.${prefix}.${value}`],`${language}:${prefix}.${value}`);
 });
-const backend=fileURLToPath(new URL('../../beness-analytics-backend/analytics/client_overview.py',import.meta.url));
-test('UI catalog agrees with the approved backend contract when sibling repo is available',{skip:!fs.existsSync(backend)},()=>{
+const backend=['../../beness-analytics-backend/analytics/client_overview.py','../../backend/analytics/client_overview.py']
+    .map(path=>fileURLToPath(new URL(path,import.meta.url))).find(path=>fs.existsSync(path));
+test('UI catalog agrees with the approved backend contract when sibling repo is available',{skip:!backend},()=>{
     const source=String.raw`import ast,json,sys
 m=ast.parse(open(sys.argv[1]).read());out={}
 for n in m.body:
@@ -115,4 +116,33 @@ test('Clients defaults to current-month memberships and clear preserves the sele
  assert.equal(categoryLabel('members','not_renewed',key=>key),'overview.nav.abandoned');
  assert.equal(categoryLabel('trials','new_non_member',key=>key),'overview.trialNewBonus');
 
+});
+
+
+test('lifetime minimums and ordering survive scope-aware URLs and pagination',()=>{
+ const state=parseOverviewQuery('month=2026-10&studio=20&min_lifetime_visits=0004&min_lifetime_purchases=2&ordering=-lifetime_visits&page=3',access,'2026-11');
+ assert.equal(state.min_lifetime_visits,'4');assert.equal(state.min_lifetime_purchases,'2');
+ assert.deepEqual(parseOverviewQuery(overviewParams(state),access,'2026-11'),state);
+ assert.equal(patchOverview(state,{min_lifetime_purchases:'3'}).page,1);
+ const cleared=clearOverviewFilters(state);
+ assert.equal(cleared.min_lifetime_visits,'');assert.equal(cleared.min_lifetime_purchases,'');
+ assert.equal(cleared.studio,state.studio);assert.equal(cleared.month,state.month);
+});
+test('lifetime minimums reject negative decimal scientific and excessive values',()=>{
+ for(const value of ['-1','1.5','1e2','1000000000','bad']) {
+  const state=parseOverviewQuery(`min_lifetime_visits=${value}&min_lifetime_purchases=${value}`,access,'2026-11');
+  assert.equal(state.min_lifetime_visits,'');assert.equal(state.min_lifetime_purchases,'');
+ }
+ const zero=parseOverviewQuery('min_lifetime_visits=0',access,'2026-11');
+ assert.equal(new URLSearchParams(overviewParams(zero)).get('min_lifetime_visits'),'0');
+});
+test('legacy monthly spending URLs become lifetime spending only for permitted users',()=>{
+ const allowed={...access,capabilities:{can_view_money:true}};
+ assert.equal(parseOverviewQuery('ordering=-selected_month_spending',allowed,'2026-11').ordering,'-lifetime_spending');
+ assert.equal(parseOverviewQuery('ordering=-lifetime_spending',access,'2026-11').ordering,'client');
+ assert.equal(parseOverviewQuery('ordering=-selected_month_spending',access,'2026-11').ordering,'client');
+});
+test('all new client activity and trial explanation labels are translated',()=>{
+ for(const language of ['en','es']) for(const key of ['lifetimeAttendance','lifetimePurchases','lifetimeSpending','min_lifetime_visits','min_lifetime_purchases','lifetimeHelp','monthlyHelp','followupSituation','trialPending','trialPendingHelp','trialPurchaseHelp'])
+  assert.ok(translations[language][`improvements.${key}`]);
 });
