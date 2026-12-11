@@ -1,3 +1,4 @@
+import {followupSituation} from '@/constants/caseComparison.mjs';
 import ReasonUpdate from './ReasonUpdate';
 import AttendanceOutcome from '@/components/clients/AttendanceOutcome';
 import PendingReplies from './PendingReplies';
@@ -48,6 +49,7 @@ export default function ReadOnlyCaseDialog({caseId,open,onClose,scope,context,to
     const reasonDraftCache=useRef(null),replyDraftCache=useRef(null),body=useRef(null),reopenDraftCache=useRef(null),draftCache=useRef(null),closureDraftCache=useRef(null),reviewDraftCache=useRef(null),assignmentDraftCache=useRef(null),mobile=useMediaQuery('(max-width:599px)');
     const query=caseScopeQuery(scope),key=JSON.stringify([caseId,query,context,token]);
     const workspace=open && payload?.key===key?payload.data:null,data=workspace?.case;
+    const situation=followupSituation(workspace);
     const freshness=useSourceFreshness({enabled:open,base,token,query,baseline:workspace?.freshness});
     const failure=open && error?.key===key?error.status:null;
     useEffect(()=>{reasonDraftCache.current=null;setReasonPending(false);replyDraftCache.current=null;setReplyPending(false);setTab('situation');setBusy(false);setReopenPending(false);reopenDraftCache.current=null;setClosureReview(null);setClosurePending(false);setContactPending(false);setReviewPending(false);setAssignmentPending(false);setRecordOpen(false);setReviewOpen(false);setFinishRequest(0);setComparisonOpen(false);setAssignmentOpen(false);draftCache.current=null;closureDraftCache.current=null;reviewDraftCache.current=null;assignmentDraftCache.current=null;},[open,key]);
@@ -88,7 +90,7 @@ export default function ReadOnlyCaseDialog({caseId,open,onClose,scope,context,to
                     <Stack direction="row" gap={1} alignItems="center" flexWrap="wrap"><Chip size="small" label={t(`crm.status.${data.status}`)} /><Typography variant="body2" color="text.secondary">{data.responsible_studio.name}{!data.shared_mode?` · ${data.assigned_to?.name || t('crm.unassigned')}`:''}</Typography></Stack>
                     <Box sx={{display:'grid',gridTemplateColumns:{xs:'1fr',sm:'1fr 1fr'},gap:2}}>
                         <Fact label={t('crm.reason')}>{data.followup_reason || data.primary_reason?t(`crm.reason.${data.followup_reason || data.primary_reason}`):t('simple.unavailable')}</Fact>
-                        <Fact label={t('simple.current')}>{workspace.current?t(`overview.category.${workspace.current.category}`):t('simple.unavailable')}</Fact>
+                        <Fact label={t(situation.label)}>{t(situation.value)}</Fact>
                         {data.status==='open' && <Fact label={t('crm.nextContact')}>{data.next_contact?`${displayDate(data.next_contact.date,language)}${contactTime(data.next_contact.time)?` · ${contactTime(data.next_contact.time)}`:''}`:t('crm.notScheduled')}</Fact>}
                         {workspace.current?.latest_attendance && <Fact label={t('simple.lastAttendance')}>{displayDate(workspace.current.latest_attendance,language)}</Fact>}
                         {workspace.phone && <Fact label={t('contact.phone')}>{workspace.phone}</Fact>}{workspace.email && <Fact label={t('contact.email')}>{workspace.email}</Fact>}

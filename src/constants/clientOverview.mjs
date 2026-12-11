@@ -7,7 +7,7 @@ export const ACTIVITIES = ['attending_paid','attending_unpaid','inactive','unkno
 export const NON_MEMBER_STATES = ['retained_non_member','new_non_member','abandoned_non_member','returning_other_non_member'];
 export const TRIAL_FILTERS = ['attended','not_converted','converted_member','converted_non_member','booked_not_attended','late_purchase'];
 export const ORDER_FIELDS = ['client','category','last_attendance_date','latest_purchase_date','monthly_visits',
-    'monthly_service_purchases','selected_month_spending','membership_days'];
+    'monthly_service_purchases','selected_month_spending','membership_days','lifetime_visits','lifetime_purchases','lifetime_spending'];
 export const WARNING_KEYS = ['membership_source_outside_selected_scope','inconsistent_membership_snapshot_source',
     'membership_snapshot_missing_derived_from_scoped_purchases','snapshot_membership_differs_from_scoped_purchase_coverage',
     'snapshot_previous_month_differs_from_scoped_purchase_coverage','snapshot_membership_may_need_refresh',
@@ -30,17 +30,20 @@ export function lastCompletedMonth(today = new Date()) {
     return moveMonth(`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}`, -1);
 }
 const choice = (value, values, fallback = 'all') => values.includes(value) ? value : fallback;
+const minimum = value => /^\d{1,9}$/.test(String(value ?? '')) ? String(Number(value)) : '';
 const integer = (value, fallback, max = Number.MAX_SAFE_INTEGER) => /^\d+$/.test(String(value)) && Number(value)>=1 && Number(value)<=max ? Number(value) : fallback;
 export function parseOverviewQuery(query, access, fallbackMonth = currentMonth()) {
     const params = typeof query === 'string' ? Object.fromEntries(new URLSearchParams(query)) : query;
     const text = key => Array.isArray(params[key]) ? params[key][0] : params[key];
     let ordering = text('ordering') || 'client';
+    if (ordering.replace(/^-/, '')==='selected_month_spending') ordering=ordering.replace('selected_month_spending','lifetime_spending');
     if (!ORDER_FIELDS.includes(ordering.replace(/^-/,'')) || (ordering.includes('spending') && !access?.capabilities?.can_view_money)) ordering = 'client';
     const state = {month: validMonth(text('month')) ? text('month') : fallbackMonth,
         site: text('site') || '', studio: text('studio') || '', search: String(text('search') || '').slice(0,200),
         segment: choice(text('segment'),SEGMENTS,'members'), category: choice(text('category'),CATEGORIES),
         activity: choice(text('activity'),ACTIVITIES), non_member_status: choice(text('non_member_status'),NON_MEMBER_STATES),
         trial: choice(text('trial'),TRIAL_FILTERS), ordering,
+        min_lifetime_visits:minimum(text('min_lifetime_visits')),min_lifetime_purchases:minimum(text('min_lifetime_purchases')),
         page: integer(text('page'),1), page_size: integer(text('page_size'),25,100)};
     state.category=choice(state.category,['all',...categoryOptions(state.segment)]);
     const scoped = normalizeLocationFilters(state,access);
@@ -48,7 +51,7 @@ export function parseOverviewQuery(query, access, fallbackMonth = currentMonth()
 }
 export function overviewQuery(state) {
     const query = {month:state.month};
-    for(const key of ['site','studio','segment','category','activity','non_member_status','trial','search'])
+    for(const key of ['site','studio','segment','category','activity','non_member_status','trial','search','min_lifetime_visits','min_lifetime_purchases'])
         if(state[key] && state[key] !== 'all') query[key] = String(state[key]);
     if(state.ordering !== 'client') query.ordering=state.ordering;
     if(state.page !== 1) query.page=String(state.page);
@@ -57,7 +60,7 @@ export function overviewQuery(state) {
 }
 export const overviewParams = state => new URLSearchParams(overviewQuery(state)).toString();
 export const patchOverview = (state, patch) => ({...state,...patch,page: Object.hasOwn(patch,'page') ? patch.page : 1});
-export const clearOverviewFilters = state => ({...state,segment:state.segment==='all'?'members':state.segment,category:'all',activity:'all',non_member_status:'all',trial:'all',search:'',page:1});
+export const clearOverviewFilters = state => ({...state,segment:state.segment==='all'?'members':state.segment,category:'all',activity:'all',non_member_status:'all',trial:'all',search:'',min_lifetime_visits:'',min_lifetime_purchases:'',page:1});
 export function locationOptions(access, apiOptions) {
     const studios = (access.effective_allowed_studios || []).map(s=>({id:s.id,name:s.name,site_id:s.site,site:s.site_name}));
     const sites = new Map((access.allowed_sites || []).map(s=>[String(s.id),s]));

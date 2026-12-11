@@ -40,3 +40,6 @@ yarn-error.log*
 /.next-crm-build/
 
 /.next-finance-results/
+
+# Isolated follow-up feature preview/build outputs
+/.next-followup-*/
